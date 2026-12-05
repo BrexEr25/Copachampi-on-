@@ -1,23 +1,43 @@
 rules_version = '2';
-// Cambia CODIGO_DE_LA_LIGA por vuestro código antes de publicar estas reglas en Firebase.
-// No subas el código real a GitHub: este archivo es solo la plantilla.
+// Plantilla. Antes de publicarla en Firebase cambia:
+//   CODIGO_DE_LA_LIGA -> el código de la liga
+//   PIN_ADMIN         -> el PIN de admin
+// No subas los valores reales a GitHub.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /ligas/{liga}/players/{id} {
-      allow read, delete: if liga == 'CODIGO_DE_LA_LIGA';
-      allow create, update: if liga == 'CODIGO_DE_LA_LIGA'
-        && request.resource.data.name is string
+    function liga(l) { return l == 'CODIGO_DE_LA_LIGA'; }
+    // Una operación de admin escribe, en el mismo lote, ligas/{l}/adm/PIN_ADMIN_{id}.
+    function admin(l, id) {
+      return existsAfter(/databases/$(database)/documents/ligas/$(l)/adm/$('PIN_ADMIN_' + id));
+    }
+    function okPlayer() {
+      return request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 24
         && request.resource.data.keys().hasOnly(['name', 'color', 'createdAt']);
     }
-    match /ligas/{liga}/races/{id} {
-      allow read, delete: if liga == 'CODIGO_DE_LA_LIGA';
-      allow create, update: if liga == 'CODIGO_DE_LA_LIGA'
-        && request.resource.data.date is string
+    function okRace() {
+      return request.resource.data.date is string
         && request.resource.data.results is list
         && request.resource.data.results.size() <= 12
         && request.resource.data.keys().hasOnly(['date', 'track', 'cc', 'results', 'updatedAt', 'createdAt', 'by']);
+    }
+    match /ligas/{l}/adm/{tok} {
+      allow read, delete: if false;
+      allow create, update: if liga(l) && tok.matches('PIN_ADMIN_[A-Za-z0-9]+')
+        && request.resource.data.keys().hasOnly(['t']);
+    }
+    match /ligas/{l}/players/{id} {
+      allow read: if liga(l);
+      allow create: if liga(l) && okPlayer();
+      allow update: if liga(l) && okPlayer() && admin(l, id);
+      allow delete: if liga(l) && admin(l, id);
+    }
+    match /ligas/{l}/races/{id} {
+      allow read: if liga(l);
+      allow create: if liga(l) && okRace();
+      allow update: if liga(l) && okRace() && admin(l, id);
+      allow delete: if liga(l) && admin(l, id);
     }
   }
 }

@@ -1,5 +1,5 @@
 // Guarda la app y las librerías para que abra rápido y funcione sin cobertura.
-const C = 'copa-v2';
+const C = 'copa-v3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== C) await caches.delete(k);

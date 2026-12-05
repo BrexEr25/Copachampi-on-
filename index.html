@@ -235,6 +235,16 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const vkey=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
 
 let db=null,myId=null,canWrite=true,loaded=false,loadErr='';
+const ADM='copachampinon.admin';let adminPin='';try{adminPin=localStorage.getItem(ADM)||''}catch{}
+const isAdmin=()=>!!adminPin;
+const setAdmin=p=>{adminPin=p||'';try{p?localStorage.setItem(ADM,p):localStorage.removeItem(ADM)}catch{}};
+function adminFail(e){if(e?.code==='permission-denied'){setAdmin('');render();toast('El PIN de admin ya no es válido')}else writeFail(e)}
+function askPin(){$('#sheetIn').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Modo admin</h2><button class="btn alt sm" id="close">Cerrar</button></div>
+  <p>Editar o borrar carreras y pilotos solo puede hacerlo quien tenga el PIN de admin.</p>
+  <form id="pinF" class="row"><input type="password" id="pinI" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN de admin" style="flex:1;width:auto;min-height:44px;border:3px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px"><button class="btn">Entrar</button></form><div id="pinE"></div>`;
+  $('#sheet').hidden=false;$('#sheet').dataset.id='';$('#pinI').focus();
+  $('#pinF').addEventListener('submit',async e=>{e.preventDefault();const v=$('#pinI').value.trim();if(!/^[0-9A-Za-z]{4,12}$/.test(v)){$('#pinE').innerHTML='<div class="note err">Ese PIN no es válido.</div>';return}
+    try{await db.adminCheck(v);setAdmin(v);$('#sheet').hidden=true;render();toast('Modo admin activado')}catch(er){$('#pinE').innerHTML=`<div class="note err">${er?.code==='permission-denied'?'PIN incorrecto.':'No se pudo comprobar. Revisa la conexión.'}</div>`}})}
 let players={},races=[];
 let view='tabla';
 const now=new Date();
@@ -318,7 +328,8 @@ function vHist(){
     if(r.date!==lastD){lastD=r.date;const dr=races.filter(x=>x.date===r.date);if(dr.length>1){const ds=standings(dr).slice(0,3);h+=`<div class="day">Jornada del ${fmtDate(r.date)} · ${dr.length} carreras: ${ds.map((o,i)=>`<b>${esc(pname(o.id))}</b> ${o.pts}`).join(' · ')}</div>`}}
     const res=[...(r.results||[])].sort((a,b)=>a.pos-b.pos);
     h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc(x.v||'')}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
-    ${canWrite?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
+    ${isAdmin()?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
+  if(rs.length&&!isAdmin())h+=`<p class="pv" style="white-space:normal;text-align:center">¿Hay algún error? El admin puede corregirlo o borrarlo.</p>`;
   if(all.length>histN)h+=`<button class="btn alt" id="more" style="width:100%">Ver más carreras</button>`;
   return h}
 
@@ -388,6 +399,7 @@ function vPilotos(){
   h+='<div class="list">'+ps.map(p=>{const o=by[p.id],fav=mostUsed(vstats(races,p.id));return `<button class="li" data-prof="${esc(p.id)}">${av(p.id)}<span class="mid"><div class="t">${esc(p.name)}${me&&me.id===p.id?' (tú)':''}</div><div class="s">${o?`${o.rank}º general · ${o.w} vic · ${o.n} carr`:'Sin carreras'}${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o?o.pts:0}<small>puntos</small></span></button>`}).join('')+'</div>';
   h+=`<h3>Invitar a la liga</h3><p class="pv" style="white-space:normal">Este enlace ya lleva el código: quien lo abra entra directamente.</p><div class="row"><input type="text" readonly id="invL" value="${esc(location.origin+location.pathname+'#liga-'+LIGA)}" style="flex:1;width:auto;font-size:14px"><button class="btn alt" id="invC">Copiar</button></div>`;
   h+=`<h3>Copia de seguridad</h3><p class="pv" style="white-space:normal">Descarga todas las carreras para guardarlas o abrirlas en Excel.</p><div class="row"><button class="btn alt sm" id="expJ">Copia completa (.json)</button><button class="btn alt sm" id="expC">Carreras (.csv)</button><button class="btn alt sm" id="leave">Cambiar de liga</button></div>`;
+  h+=`<h3>Administración</h3>`+(isAdmin()?`<div class="note row" style="justify-content:space-between"><span style="flex:1">Modo admin activo en este móvil: puedes editar y borrar carreras y pilotos.</span><button class="btn alt sm" id="admOut">Salir</button></div>`:`<div class="row"><button class="btn alt sm" id="admIn">Entrar como admin</button></div>`);
   if(canWrite)h+=`<h3>Añadir a otro amigo</h3><p class="pv" style="white-space:normal">Para apuntar sus carreras aunque todavía no haya abierto la app.</p><div class="row"><input type="text" id="gName" maxlength="24" placeholder="Nombre" style="flex:1;width:auto"><button class="btn" id="addG">Añadir</button></div>`;
   return h}
 
@@ -407,7 +419,7 @@ function profile(id){
   if(hl.length)h+=`<h3>Cara a cara</h3><div class="scroll"><table><thead><tr><th>Rival</th><th class="n">Juntos</th><th class="n">Por delante</th><th></th></tr></thead><tbody>${hl.map(([r,o2])=>`<tr><td><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(r))}"></span>${esc(pname(r))}</span></td><td class="n">${o2.n}</td><td class="n">${o2.a} (${Math.round(100*o2.a/o2.n)}%)</td><td style="width:30%"><div class="bar"><i style="width:${Math.round(100*o2.a/o2.n)}%"></i></div></td></tr>`).join('')}</tbody></table></div>`;
   if(rs.length)h+=`<h3>Últimas carreras</h3><div class="list">${rs.slice(0,10).map(r=>{const x=r.results.find(x=>x.p===id);return `<div class="li"><span class="pos">${x.pos}º</span><span class="mid"><div class="t">${esc(r.track||'Carrera')}</div><div class="s">${fmtDate(r.date)}${x.v?' · '+esc(x.v):''}</div></span><span class="big">+${x.pts}</span></div>`}).join('')}</div>`;
   const mine=me&&me.id===id;
-  if(canWrite)h+=`<h3>Editar perfil</h3><div class="grid2"><label class="f">Nombre<input type="text" id="pName" maxlength="24" value="${esc(p.name)}"></label><div><span class="f" style="font-size:14px;color:var(--mute)">Color</span><div class="sw" id="pCol">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-pressed="${c===p.color}" aria-label="Color"></button>`).join('')}</div></div></div><div class="row" style="margin-top:10px"><button class="btn" id="pSave" data-id="${esc(id)}">Guardar</button>${!rs.length?`<button class="btn alt" id="pDel" data-id="${esc(id)}">Eliminar piloto</button>`:''}</div>`;
+  if(isAdmin())h+=`<h3>Editar perfil</h3><div class="grid2"><label class="f">Nombre<input type="text" id="pName" maxlength="24" value="${esc(p.name)}"></label><div><span class="f" style="font-size:14px;color:var(--mute)">Color</span><div class="sw" id="pCol">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-pressed="${c===p.color}" aria-label="Color"></button>`).join('')}</div></div></div><div class="row" style="margin-top:10px"><button class="btn" id="pSave" data-id="${esc(id)}">Guardar</button>${!rs.length?`<button class="btn alt" id="pDel" data-id="${esc(id)}">Eliminar piloto</button>`:''}</div>`;
   $('#sheetIn').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.id=id}
 
 function render(){
@@ -438,10 +450,10 @@ async function saveRace(){
   const pos=res.map(([,r])=>r.pos);if(new Set(pos).size!==pos.length)return err('Hay dos pilotos con el mismo puesto.');
   const data={date:draft.date||today(),track:draft.track.trim().slice(0,60),cc:draft.cc,results:res.map(([id,r])=>({p:id,pos:r.pos,v:(r.v||'').trim().slice(0,40),pts:PTS[r.pos-1]||0})),updatedAt:Date.now()};
   const b=$('#save');b.disabled=true;
-  try{if(editId){const old=races.find(r=>r.id===editId);await db.doc('races/'+editId).set({...data,createdAt:old?.createdAt||Date.now(),by:old?.by||myId||''})}
+  try{if(editId){const old=races.find(r=>r.id===editId);await db.admin('races/'+editId,'set',{...data,createdAt:old?.createdAt||Date.now(),by:old?.by||myId||''})}
     else await db.doc('races/r'+uid()).set({...data,createdAt:Date.now(),by:myId||''});
     const wasEdit=!!editId;draft=null;editId=null;show('historial');if(wasEdit)toast('Carrera actualizada');else toast('¡Carrera guardada!','Otra igual',()=>{copyLast();show('nueva')})}
-  catch(e){b.disabled=false;writeFail(e)}}
+  catch(e){b.disabled=false;editId?adminFail(e):writeFail(e)}}
 function writeFail(e){if(e?.code==='permission-denied')toast('La base de datos ha rechazado el cambio');else if(e?.code==='resource-exhausted')toast('Se ha llegado al límite gratuito de hoy');else toast('No se pudo guardar. Prueba otra vez.')}
 
 document.addEventListener('click',async e=>{
@@ -456,8 +468,11 @@ document.addEventListener('click',async e=>{
   if(t.id==='save'){saveRace();return}
   if(t.id==='cancel'){draft=null;editId=null;show('historial');return}
   if(t.id==='more'){histN+=30;render();return}
+  if(t.id==='admIn'){askPin();return}
+  if(t.id==='admOut'){setAdmin('');render();toast('Has salido del modo admin');return}
+  if((t.dataset.edit||t.dataset.del||t.id==='pSave'||t.id==='pDel')&&!isAdmin()){askPin();return}
   if(t.dataset.edit){const r=races.find(x=>x.id===t.dataset.edit);if(!r)return;editId=r.id;draft={date:r.date,track:r.track||'',cc:r.cc||'150cc',rows:Object.fromEntries((r.results||[]).map(x=>[x.p,{on:true,pos:x.pos,v:x.v||''}]))};if(view==='nueva')render();else show('nueva');return}
-  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;const id=t.dataset.del,old=races.find(r=>r.id===id);try{await db.doc('races/'+id).delete();if(old){const{id:_,...data}=old;toast('Carrera borrada','Deshacer',()=>db.doc('races/'+id).set(data).then(()=>toast('Carrera recuperada'),writeFail))}else toast('Carrera borrada')}catch(er){writeFail(er)}return}
+  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;const id=t.dataset.del,old=races.find(r=>r.id===id);try{await db.admin('races/'+id,'delete');if(old){const{id:_,...data}=old;toast('Carrera borrada','Deshacer',()=>db.doc('races/'+id).set(data).then(()=>toast('Carrera recuperada'),writeFail))}else toast('Carrera borrada')}catch(er){adminFail(er)}return}
   if(t.dataset.c){t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.id==='reg'){const n=$('#rName').value.trim();if(!n)return toast('Escribe tu apodo');const c=$('#rCol [aria-pressed=true]')?.dataset.c||COLORS[0];t.disabled=true;try{const nid='p'+uid();await db.doc('players/'+nid).set({name:n.slice(0,24),color:c,createdAt:Date.now()});setMe(nid);render();toast('¡Bienvenido a la copa!')}catch(er){t.disabled=false;writeFail(er)}return}
   if(t.dataset.claim){const p=players[t.dataset.claim];if(!p)return;setMe(p.id);render();toast('Hola, '+p.name);return}
@@ -469,8 +484,8 @@ document.addEventListener('click',async e=>{
   if(t.id==='leave'){if(t.dataset.ok){try{localStorage.removeItem('copachampinon.liga')}catch{}location.reload()}else{t.dataset.ok=1;t.textContent='¿Seguro? Pulsa otra vez'}return}
   if(t.id==='notMe'){setMe(null);render();return}
   if(t.id==='addG'){const n=$('#gName').value.trim();if(!n)return toast('Escribe un nombre');const used=new Set(Object.values(players).map(p=>p.color));const c=COLORS.find(c=>!used.has(c))||COLORS[Object.keys(players).length%COLORS.length];t.disabled=true;try{await db.doc('players/p'+uid()).set({name:n.slice(0,24),color:c,createdAt:Date.now()});toast(n+' añadido')}catch(er){writeFail(er)}t.disabled=false;return}
-  if(t.id==='pSave'){const n=$('#pName').value.trim();if(!n)return;const c=okCol($('#pCol [aria-pressed=true]')?.dataset.c||players[t.dataset.id].color);try{await db.doc('players/'+t.dataset.id).update({name:n.slice(0,24),color:c});toast('Perfil guardado')}catch(er){writeFail(er)}return}
-  if(t.id==='pDel'){try{await db.doc('players/'+t.dataset.id).delete();$('#sheet').hidden=true;$('#sheet').dataset.id='';toast('Piloto eliminado')}catch(er){writeFail(er)}return}
+  if(t.id==='pSave'){const n=$('#pName').value.trim();if(!n)return;const c=okCol($('#pCol [aria-pressed=true]')?.dataset.c||players[t.dataset.id].color);try{await db.admin('players/'+t.dataset.id,'update',{name:n.slice(0,24),color:c});toast('Perfil guardado')}catch(er){adminFail(er)}return}
+  if(t.id==='pDel'){try{await db.admin('players/'+t.dataset.id,'delete');$('#sheet').hidden=true;$('#sheet').dataset.id='';toast('Piloto eliminado')}catch(er){adminFail(er)}return}
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){e.target.hidden=true;e.target.dataset.id=''}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden){$('#sheet').hidden=true;$('#sheet').dataset.id=''}});
@@ -497,6 +512,9 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
     try{localStorage.setItem(KEY,code)}catch{}LIGA=code;$('#nav').hidden=false;
     const ref=p=>F.doc(fs,'ligas',code,...p.split('/'));
     db={doc:p=>({set:d=>F.setDoc(ref(p),d),update:d=>F.updateDoc(ref(p),d),delete:()=>F.deleteDoc(ref(p))}),
+        adminCheck:pin=>F.setDoc(ref('adm/'+pin+'_check'),{t:Date.now()}),
+        admin:(p,op,d)=>{const b=F.writeBatch(fs);b.set(ref('adm/'+adminPin+'_'+p.split('/').pop()),{t:Date.now()});
+          if(op==='delete')b.delete(ref(p));else if(op==='update')b.update(ref(p),d);else b.set(ref(p),d);return b.commit()},
         collection:c=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,'ligas',code,c),{includeMetadataChanges:true},n,e)})};
   }catch(e){loaded=true;loadErr='No se pudo cargar la base de datos.';render();return}
   loaded=true;
