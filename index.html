@@ -97,6 +97,7 @@ label.f>*{margin-top:4px}
 details.trks{margin:10px 0 0}details.trks summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
 .race.gp{border-color:var(--red)}
 .news{margin-bottom:12px}.note.news ul{list-style:none;padding:0;margin:6px 0 10px}.note.news li{display:flex;align-items:center;gap:6px;padding:2px 0}
+.cupl{margin:4px 0 0;padding:10px 14px 10px 34px;background:var(--card);border:3px solid var(--line);border-radius:14px;font-weight:700;line-height:1.7}
 .chip.warm{margin:12px 0 0;width:100%;min-height:42px;white-space:normal;text-align:start}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
@@ -410,14 +411,16 @@ function vNueva(){
   let h=`<h2>${editing?(gp?'Editar Gran Premio':'Editar carrera'):(gp?'Nuevo Gran Premio':'Carrera suelta')}</h2>`;
   if(!editing)h+=`<div class="seg" role="group" aria-label="Formato">${[['gp','Gran Premio'],['one','Carrera suelta']].map(([k,t])=>`<button class="chip" data-mode="${k}" aria-pressed="${draft.mode===k}">${t}</button>`).join('')}</div>`;
   h+=`<div class="grid2"><label class="f">Fecha<input type="date" id="dDate" value="${esc(draft.date)}"></label>
-  ${gp?(gCups().length?`<label class="f">Copa del juego<select id="dCupS"><option value="">A mano (elige los circuitos)</option>${gCups().map(([c])=>`<option ${c===draft.cup?'selected':''}>${esc(c)}</option>`).join('')}</select></label>${gCups().some(([c])=>c===draft.cup)?'':`<label class="f">Nombre del GP (opcional)<input type="text" id="dCup" list="cl" placeholder="Ej.: GP de los viernes" value="${esc(draft.cup)}" autocomplete="off"></label>`}`
+  ${gp?(gCups().length?`<label class="f">Copa<select id="dCupS"><option value="">Elige la copa</option>${gCups().map(([c])=>`<option ${c===draft.cup?'selected':''}>${esc(c)}</option>`).join('')}<option value="__mano" ${draft.custom?'selected':''}>Otra (escribir sus circuitos)</option></select></label>${draft.custom?`<label class="f">Nombre de la copa<input type="text" id="dCup" list="cl" placeholder="Ej.: Copa de los viernes" value="${esc(draft.cup)}" autocomplete="off"></label>`:''}`
     :`<label class="f">Copa del juego<input type="text" id="dCup" list="cl" placeholder="Ej.: Copa Estrella" value="${esc(draft.cup)}" autocomplete="off"></label>`)
     :`<label class="f">Circuito${trackPick(draft.track,-1)}</label>`}
   ${(()=>{const ac=comps.filter(c=>c.type==='copa'&&(compState(c).live||c.id===draft.comp));return ac.length&&!draft.warm?`<label class="f">¿Cuenta para una copa?<select id="dComp"><option value="">No, va suelto</option>${ac.map(c=>`<option value="${esc(c.id)}" ${c.id===draft.comp?'selected':''}>${esc(c.name)} (${units(compRaces(c))}${c.n>0?'/'+c.n:''} GP)</option>`).join('')}</select></label>`:''})()}
-  <label class="f">Cilindrada<select id="dCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===draft.cc?'selected':''}>${c}</option>`).join('')}</select></label>
-  ${gp?`<label class="f">Carreras del GP<select id="dNr">${[...new Set([2,3,4,5,6,8,draft.tracks.length])].sort((a,b)=>a-b).map(n=>`<option ${n===draft.tracks.length?'selected':''}>${n}</option>`).join('')}</select></label>`:''}</div>`;
+  <label class="f">Cilindrada<select id="dCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===draft.cc?'selected':''}>${c}</option>`).join('')}</select></label></div>`;
   h+=`<button class="chip warm" id="dWarm" aria-pressed="${!!draft.warm}">${draft.warm?'✓ ':''}Calentamiento: se apunta pero no puntúa en nada</button>`;
-  if(gp)h+=`<div class="row" style="justify-content:space-between;margin:16px 0 4px"><h3 style="margin:0">Circuitos</h3>${gCups().length?'<button class="btn alt sm" id="dRnd">🎲 Al azar</button>':''}</div><div class="grid2">${draft.tracks.map((t,k)=>`<label class="f">Carrera ${k+1}${trackPick(t,k)}</label>`).join('')}</div>`;
+  if(gp){const cup=gCups().find(([c])=>c===draft.cup),manual=!gCups().length||draft.custom||editGp&&!cup;
+    h+=`<div class="row" style="justify-content:space-between;margin:16px 0 4px"><h3 style="margin:0">Circuitos de la copa</h3>${gCups().length&&!editGp?'<button class="btn alt sm" id="dRnd">🎲 Copa al azar</button>':''}</div>`;
+    h+=manual?`<div class="grid2">${draft.tracks.map((t,k)=>`<label class="f">Carrera ${k+1}${gCups().length?trackPick(t,k):`<input type="text" list="tl" data-trk="${k}" value="${esc(t)}" autocomplete="off">`}</label>`).join('')}</div>`
+      :cup?`<ol class="cupl">${cup[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:'<p class="pv" style="white-space:normal">Elige arriba la copa que vais a jugar y aquí saldrán sus 4 circuitos.</p>'}
   h+=`<datalist id="tl">${tracks.map(t=>`<option value="${esc(t)}">`).join('')}</datalist><datalist id="cl">${cups.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <datalist id="vl">${allV.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h3 style="margin:0">¿Quién ha corrido?</h3>${races.length&&!editing?'<button class="btn alt sm" id="copyLast">Los mismos de la última</button>':''}</div>`;
@@ -698,7 +701,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.tog){const r=draft.rows[t.dataset.tog]??={};r.on=!r.on;if(r.on&&!r.v){const vs=mostUsed(vstats(races,t.dataset.tog));if(vs)r.v=vs.name}
     if(r.on){r.on=false;if(draft.mode==='gp'){r.ps=r.ps||[];for(let k=0;k<draft.tracks.length;k++)if(!r.ps[k])r.ps[k]=nextFree(k)}else if(!r.pos)r.pos=nextFree(-1);r.on=true}render();return}
   if(t.dataset.mode){if(draft.mode!==t.dataset.mode){const rows=draft.rows;draft.mode=t.dataset.mode;for(const r of Object.values(rows))if(r.on){r.on=false;if(draft.mode==='gp'){r.ps=r.ps||[];for(let k=0;k<draft.tracks.length;k++)if(!r.ps[k])r.ps[k]=nextFree(k)}else if(!r.pos)r.pos=nextFree(-1);r.on=true}}render();return}
-  if(t.id==='dRnd'){const all=gCups().flatMap(c=>c[1]).sort(()=>Math.random()-.5);draft.tracks=draft.tracks.map((_,k)=>all[k]);draft.free=[];if(gCups().some(([c])=>c===draft.cup))draft.cup='';render();toast('Circuitos sorteados');return}
+  if(t.id==='dRnd'){const cs=gCups(),c=cs[Math.floor(Math.random()*cs.length)];draft.cup=c[0];draft.tracks=c[1].slice();draft.custom=false;draft.free=[];render();toast('🎲 Toca la '+c[0]);return}
   if(t.id==='dWarm'){draft.warm=!draft.warm;render();return}
   if(t.id==='medOk'){markMedSeen();render();return}
   if(t.dataset.gview){histP='';show('historial');return}
@@ -746,10 +749,9 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='histP'){histP=t.value;histN=30;render()}
   else if(t.dataset.pos){draft.rows[t.dataset.pos].pos=+t.value||0;render()}
   else if(t.dataset.gpos){const r=draft.rows[t.dataset.gpos];(r.ps??=[])[+t.dataset.k]=+t.value||0;render()}
-  else if(t.id==='dNr'){const n=+t.value;draft.tracks=Array.from({length:n},(_,k)=>draft.tracks[k]||'');for(const r of Object.values(draft.rows)){r.ps=(r.ps||[]).slice(0,n);if(r.on)for(let k=0;k<n;k++)if(!r.ps[k]){r.on=false;r.ps[k]=nextFree(k);r.on=true}}render()}
   else if(t.id==='cfgGame'){if(!isAdmin())return;db.staff('cfg/liga','set',{game:t.value}).then(()=>toast('Juego cambiado a '+GAMES[t.value].n),adminFail)}
-  else if(t.id==='dCupS'){const c=gCups().find(([c])=>c===t.value);draft.cup=t.value;draft.free=[];if(c){const n=Math.max(draft.tracks.length,c[1].length);draft.tracks=Array.from({length:n},(_,k)=>c[1][k]||draft.tracks[k]||'')}else draft.cup='';render()}
-  else if(t.dataset.trksel){const k=+t.dataset.trksel;if(t.value==='__otro'){(draft.free??=[]).push(k);if(k<0)draft.track='';else draft.tracks[k]='';render();document.querySelector(`[data-trk="${k}"]`)?.focus()}else{if(k<0)draft.track=t.value;else{draft.tracks[k]=t.value;const c=gCups().find(([c])=>c===draft.cup);if(c&&c[1][k]!==t.value){draft.cup='';render()}}}}
+  else if(t.id==='dCupS'){const c=gCups().find(([c])=>c===t.value);draft.free=[];draft.custom=t.value==='__mano';if(c){draft.cup=c[0];draft.tracks=c[1].slice()}else{draft.cup='';draft.tracks=Array(GPN).fill('')}render()}
+  else if(t.dataset.trksel){const k=+t.dataset.trksel;if(t.value==='__otro'){(draft.free??=[]).push(k);if(k<0)draft.track='';else draft.tracks[k]='';render();document.querySelector(`[data-trk="${k}"]`)?.focus()}else{if(k<0)draft.track=t.value;else{draft.tracks[k]=t.value;const c=gCups().find(([c])=>c===draft.cup);if(c&&c[1][k]!==t.value){draft.cup='';draft.custom=true;render()}}}}
   else if(t.id==='dCc')draft.cc=t.value;else if(t.id==='dComp')draft.comp=t.value;else if(t.id==='dDate')draft.date=t.value});
 document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
   if(t.id==='dTrack')draft.track=t.value;else if(t.id==='dCup')draft.cup=t.value;else if(t.dataset.trk){const k=+t.dataset.trk;if(k<0)draft.track=t.value;else draft.tracks[k]=t.value}else if(t.dataset.veh)draft.rows[t.dataset.veh].v=t.value});
