@@ -21,8 +21,9 @@ service cloud.firestore {
         && (!('role' in d()) || d().role in ['corredor', 'coadmin', 'invitado']);
     }
     function okRace() {
-      return d().date is string && d().results is list && d().results.size() <= 12
-        && d().keys().hasOnly(['date', 'track', 'cc', 'results', 'updatedAt', 'createdAt', 'by', 'comp']);
+      return d().date is string && d().results is list && d().results.size() <= 24
+        && d().keys().hasOnly(['date', 'track', 'cc', 'results', 'updatedAt', 'createdAt', 'by', 'comp',
+                               'gp', 'gpn', 'cup', 'game', 'warm']);
     }
     function okComp() {
       return d().name is string && d().name.size() > 0 && d().name.size() <= 40
@@ -55,6 +56,11 @@ service cloud.firestore {
       allow create: if liga(l) && okRace();
       allow update: if liga(l) && okRace() && staff(l, id);
       allow delete: if liga(l) && staff(l, id);
+    }
+    // Ajustes de la liga (juego): solo el admin
+    match /ligas/{l}/cfg/{id} {
+      allow read: if liga(l);
+      allow write: if liga(l) && admin(l, id) && d().keys().hasOnly(['game']) && d().game in ['mk8', 'mkw'];
     }
     match /ligas/{l}/comps/{id} {
       allow read: if liga(l);

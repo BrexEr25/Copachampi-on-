@@ -92,6 +92,12 @@ label.f>*{margin-top:4px}
 .ent.on .chk{background:var(--red);border-color:var(--red)}
 .ent .fl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;margin-top:8px}
 .pv{font-size:13px;color:var(--mute);white-space:nowrap}
+.gpr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.trk{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0 0;font-size:12px;color:var(--mute)}
+details.trks{margin:10px 0 0}details.trks summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.race.gp{border-color:var(--red)}
+.news{margin-bottom:12px}.note.news ul{list-style:none;padding:0;margin:6px 0 10px}.note.news li{display:flex;align-items:center;gap:6px;padding:2px 0}
+.chip.warm{margin:12px 0 0;width:100%;min-height:42px;white-space:normal;text-align:start}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
 th{font-size:13px;color:var(--mute);font-weight:500}
@@ -125,7 +131,7 @@ select.dup{border-color:var(--red);background:light-dark(#fff0ef,#3a1715)}
 .filt{display:flex;gap:8px;align-items:center;margin:-4px 0 12px}
 .filt select{width:auto;flex:1;max-width:280px}
 .form{display:flex;gap:3px;margin-top:3px}
-.form b{width:17px;height:17px;border-radius:5px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:var(--line);color:var(--ink)}
+.form b{min-width:17px;height:17px;padding:0 2px;border-radius:5px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:light-dark(#ece7f2,#3a3670);color:var(--ink)}
 .form b.p1{background:var(--gold);color:#1c1c25}.form b.p2{background:var(--silver);color:#1c1c25}.form b.p3{background:var(--bronze);color:#1c1c25}
 .day{background:light-dark(#fff7d6,#2a2616);border-radius:12px;padding:8px 12px;margin:0 0 8px;font-size:14px}
 .day b{font-weight:700}
@@ -238,7 +244,8 @@ const FB = "https://www.gstatic.com/firebasejs/13.4.0/";
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PTS=[15,12,10,9,8,7,6,5,4,3,2,1];
+const GAMES={mk8:{n:'Mario Kart 8 Deluxe',c:'MK8 Deluxe',pts:[15,12,10,9,8,7,6,5,4,3,2,1]},mkw:{n:'Mario Kart World',c:'MK World',pts:[15,12,10,9,9,8,8,7,7,6,6,6,5,5,5,4,4,4,3,3,3,2,2,1]}};
+let cfg={game:'mk8'};const GM=()=>GAMES[cfg.game]?cfg.game:'mk8';const PT=()=>GAMES[draft?.game]?.pts||GAMES[GM()].pts;const GPN=4;
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const COLORS=['#e3342b','#1f6fe0','#14995a','#e8920c','#8a3fd1','#d93a8a','#0f9bb0','#4f5866','#7a4a1e','#c9b20a'];
 const VIEWS=['tabla','historial','nueva','records','pilotos'];
@@ -267,12 +274,12 @@ function askPin(){$('#sheetIn').innerHTML=`<div class="row" style="justify-conte
 // Notas privadas: solo se guardan en este móvil
 const NOTAS='copachampinon.notas';let notas={};try{notas=JSON.parse(localStorage.getItem(NOTAS)||'{}')||{}}catch{}
 const saveNotas=()=>{try{localStorage.setItem(NOTAS,JSON.stringify(notas))}catch{}};
-let players={},races=[],comps=[];
+let players={},races=[],allRaces=[],comps=[];// races = las que puntúan; allRaces incluye calentamientos
 let view='tabla';
 const now=new Date();
 let per={kind:'all',year:now.getFullYear(),month:now.getMonth()+1};
 let recYear=now.getFullYear();
-let draft=null,editId=null,histN=30,armed=null,histP='',pending=false;
+let draft=null,editId=null,editGp=null,histN=30,armed=null,histP='',pending=false;
 
 function toast(t,act,fn){const e=$('#toast');e.textContent='';const sp=document.createElement('span');sp.textContent=t;e.append(sp);
   if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}
@@ -292,8 +299,18 @@ const setMe=id=>{myId=id;try{id?localStorage.setItem(ME,id):localStorage.removeI
 const myPlayer=()=>myId&&players[myId]||null;
 
 function inPer(r,p){const[y,m]=ymd(r.date);if(p.kind==='year')return y===p.year;if(p.kind==='month')return y===p.year&&m===p.month;return true}
-function standings(rs){const s={};for(const r of rs)for(const x of r.results||[]){const o=s[x.p]??={id:x.p,pts:0,n:0,w:0,pod:0,ps:0,best:99};o.pts+=x.pts||0;o.n++;if(x.pos===1)o.w++;if(x.pos<=3)o.pod++;o.ps+=x.pos;o.best=Math.min(o.best,x.pos)}
-  return Object.values(s).sort((a,b)=>b.pts-a.pts||b.w-a.w||a.ps/a.n-b.ps/b.n)}
+// Gran Premio: varias carreras (normalmente 4) con el mismo gp; gana quien más puntos suma
+const gpSort=g=>[...g].sort((a,b)=>(a.gpn||0)-(b.gpn||0)||(a.createdAt||0)-(b.createdAt||0));
+function gpTable(g){g=gpSort(g);const t={};g.forEach((r,k)=>{for(const x of r.results||[]){const o=t[x.p]??={id:x.p,pts:0,ps:Array(g.length).fill(0),v:x.v||''};o.pts+=x.pts||0;o.ps[k]=x.pos}});
+  return Object.values(t).sort((a,b)=>b.pts-a.pts||(a.ps.at(-1)||99)-(b.ps.at(-1)||99))}
+function gpGroups(rs){const m={};for(const r of rs)if(r.gp)(m[r.gp]??=[]).push(r);return m}
+const units=rs=>new Set(rs.map(r=>r.gp||r.id)).size;
+const nGp=rs=>Object.keys(gpGroups(rs)).length;
+function rname(r){return r.gp?(r.cup||'Gran Premio')+' · '+(r.track||'carrera '+(r.gpn||'')):(r.track||'Carrera')}
+function countLabel(rs){const g=nGp(rs),n=rs.length,c=n+' carrera'+(n===1?'':'s');return g?g+' GP'+' · '+c:c}
+function standings(rs){const s={};for(const r of rs)for(const x of r.results||[]){const o=s[x.p]??={id:x.p,pts:0,n:0,w:0,pod:0,ps:0,best:99,g:0,gw:0};o.pts+=x.pts||0;o.n++;if(x.pos===1)o.w++;if(x.pos<=3)o.pod++;o.ps+=x.pos;o.best=Math.min(o.best,x.pos)}
+  for(const g of Object.values(gpGroups(rs))){const t=gpTable(g);t.forEach((o,i)=>{const p=s[o.id];if(!p)return;p.g++;if(i===0)p.gw++})}
+  return Object.values(s).sort((a,b)=>b.pts-a.pts||b.gw-a.gw||b.w-a.w||a.ps/a.n-b.ps/b.n)}
 function vstats(rs,pid){const v={};for(const r of rs)for(const x of r.results||[]){if(pid&&x.p!==pid)continue;const k=vkey(x.v);if(!k)continue;const o=v[k]??={name:x.v.trim(),n:0,pts:0,w:0,ps:0};o.n++;o.pts+=x.pts||0;if(x.pos===1)o.w++;o.ps+=x.pos}return Object.values(v)}
 const mostUsed=vs=>[...vs].sort((a,b)=>b.n-a.n||b.pts-a.pts)[0];
 function bestV(vs){if(!vs.length)return null;const min=vs.some(v=>v.n>=3)?3:1;return vs.filter(v=>v.n>=min).sort((a,b)=>b.pts/b.n-a.pts/a.n||b.n-a.n)[0]}
@@ -311,7 +328,7 @@ const perLabel=()=>per.kind==='all'?'desde el principio':per.kind==='year'?'en '
 
 function form(rs,id){const l=[];for(const r of rs){const x=(r.results||[]).find(x=>x.p===id);if(x){l.push(x.pos);if(l.length===5)break}}
   return l.length?`<span class="form" aria-label="Últimos puestos: ${l.join(', ')}">${l.map(p=>`<b class="p${p}">${p}</b>`).join('')}</span>`:''}
-function ranks(st){let r=0;return st.map((o,i)=>{const p=st[i-1];if(!p||p.pts!==o.pts||p.w!==o.w)r=i+1;return r})}
+function ranks(st){let r=0;return st.map((o,i)=>{const p=st[i-1];if(!p||p.pts!==o.pts||p.gw!==o.gw||p.w!==o.w)r=i+1;return r})}
 function evo(rs,st){
   const asc=[...rs].sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
   const ids=st.slice(0,6).map(o=>o.id),acc=Object.fromEntries(ids.map(i=>[i,[0]]));
@@ -328,62 +345,91 @@ function drawEvo(){const f=$('#evo');if(!f||!evoData)return;const svg=f.querySel
   svg.innerHTML=g}
 function vTabla(){
   const rs=races.filter(r=>inPer(r,per)),st=standings(rs);
-  let h=(!myPlayer()&&db)?`<div class="note row" style="justify-content:space-between"><span style="flex:1">¿Quién eres? Elige tu piloto o crea tu perfil.</span><button class="btn sm" data-v="pilotos">Entrar</button></div>`:'';h+=perControls();
-  if(!st.length)return h+`<div class="empty"><p>No hay carreras ${esc(perLabel())}.</p><button class="btn" data-v="nueva">Apuntar una carrera</button></div>`;
+  let h=(!myPlayer()&&db)?`<div class="note row" style="justify-content:space-between"><span style="flex:1">¿Quién eres? Elige tu piloto o crea tu perfil.</span><button class="btn sm" data-v="pilotos">Entrar</button></div>`:'';h+=newsCard()+perControls();
+  if(!st.length)return h+`<div class="empty"><p>No hay carreras ${esc(perLabel())}.</p><button class="btn" data-v="nueva">Apuntar un Gran Premio</button></div>`;
   const t=[st[1],st[0],st[2]];
   h+=`<div class="pod">${t.map((o,i)=>{const cls=['b2','b1','b3'][i],n=[2,1,3][i];return o?`<div class="st">${av(o.id,n===1)}<div class="nm">${esc(pname(o.id))}</div><div class="pt">${o.pts} pts</div><div class="blk ${cls}">${n}</div></div>`:'<div></div>'}).join('')}</div>`;
-  h+=`<p class="pv" style="text-align:center">${rs.length} carrera${rs.length===1?'':'s'} ${esc(perLabel())}</p><div class="list">`;
+  h+=`<p class="pv" style="text-align:center">${countLabel(rs)} ${esc(perLabel())}</p><div class="list">`;
   const rk=ranks(st);evoData=rs.length>=2?evo(rs,st):null;
-  st.forEach((o,i)=>{h+=`<button class="li" data-prof="${esc(o.id)}"><span class="pos">${rk[i]}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.w} vic · ${o.n} carr</div>${form(rs,o.id)}</span><span class="big">${o.pts}<small>puntos</small></span></button>`});
+  st.forEach((o,i)=>{h+=`<button class="li" data-prof="${esc(o.id)}"><span class="pos">${rk[i]}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.gw?o.gw+' GP gan. · ':''}${o.w} vic · ${o.n} carr</div>${form(rs,o.id)}</span><span class="big">${o.pts}<small>puntos</small></span></button>`});
   h+='</div>';
   if(evoData)h+=`<h3>Evolución de puntos</h3><div class="leg">${evoData.ids.map(i=>`<span><i class="dot" style="background:${esc(pcol(i))}"></i>${esc(pname(i))}</span>`).join('')}</div><div class="fig" id="evo" role="img" aria-label="Puntos acumulados carrera a carrera"><svg></svg></div>`;
   return h}
 
-function vHist(){
-  if(!races.length)return `<h2>Carreras</h2><div class="empty">Todavía no hay ninguna carrera apuntada.</div>`;
-  const ps=Object.values(players).sort((a,b)=>a.name.localeCompare(b.name,'es'));if(histP&&!players[histP])histP='';
-  const all=histP?races.filter(r=>(r.results||[]).some(x=>x.p===histP)):races;
-  const rs=all.slice(0,histN);let h=`<h2>Carreras</h2><div class="filt"><select id="histP" aria-label="Filtrar por piloto"><option value="">Todos los pilotos</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===histP?'selected':''}>${esc(p.name)}</option>`).join('')}</select><span class="pv">${all.length} carrera${all.length===1?'':'s'}</span></div>`,last='';
-  if(!rs.length)h+='<div class="empty">Ninguna carrera con este piloto.</div>';
-  let lastD='';
-  for(const r of rs){const[y,m]=ymd(r.date),k=y+'-'+m;if(k!==last){h+=`<h3>${MESES[m-1]} ${y}</h3>`;last=k}
-    if(r.date!==lastD){lastD=r.date;const dr=races.filter(x=>x.date===r.date);if(dr.length>1){const ds=standings(dr).slice(0,3);h+=`<div class="day">Jornada del ${fmtDate(r.date)} · ${dr.length} carreras: ${ds.map((o,i)=>`<b>${esc(pname(o.id))}</b> ${o.pts}`).join(' · ')}</div>`}}
-    const res=[...(r.results||[])].sort((a,b)=>a.pos-b.pos);
-    h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}${r.comp&&compById(r.comp)?' · '+esc(compById(r.comp).name):''}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc(x.v||'')}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
-    ${isStaff()?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
-  if(rs.length&&!isStaff())h+=`<p class="pv" style="white-space:normal;text-align:center">¿Hay algún error? El admin puede corregirlo o borrarlo.</p>`;
-  if(all.length>histN)h+=`<button class="btn alt" id="more" style="width:100%">Ver más carreras</button>`;
+// Novedades en la portada: último GP y medallas nuevas desde la última visita (se recuerda en este móvil)
+const MV='copachampinon.medvistas';let medSeen=null;try{medSeen=JSON.parse(localStorage.getItem(MV)||'null')}catch{}
+function medNow(){const o={};for(const p of Object.values(players))if(!isGuest(p.id))o[p.id]=medals(p.id).filter(m=>m.ok).map(m=>m.n);return o}
+function markMedSeen(){medSeen=medNow();try{localStorage.setItem(MV,JSON.stringify(medSeen))}catch{}}
+function newsCard(){let h='';const G=gpGroups(races),last=races.find(r=>r.gp);
+  if(last){const t=gpTable(G[last.gp]),w=t[0];if(w)h+=`<button class="li news" data-gview="${esc(last.gp)}">${av(w.id)}<span class="mid"><div class="s">Último Gran Premio · ${fmtDate(last.date)}</div><div class="t">${esc(last.cup||'Gran Premio')}: gana ${esc(pname(w.id))}</div><div class="s">${t.slice(1,3).map((o,i)=>(i+2)+'º '+esc(pname(o.id))+' '+o.pts).join(' · ')}</div></span><span class="big">${w.pts}<small>puntos</small></span></button>`}
+  if(!races.length||!Object.keys(players).length)return h;
+  const now=medNow();if(!medSeen){medSeen=now;try{localStorage.setItem(MV,JSON.stringify(now))}catch{}return h}
+  const nw=[];for(const[id,l] of Object.entries(now)){const old=new Set(medSeen[id]||[]);for(const n of l)if(!old.has(n))nw.push([id,n])}
+  if(nw.length)h+=`<div class="note news"><b>¡Medallas nuevas!</b><ul>${nw.slice(0,8).map(([id,n])=>`<li><span class="dot" style="background:${esc(pcol(id))}"></span><b>${esc(pname(id))}</b> · ${esc(n)}</li>`).join('')}</ul>${nw.length>8?`<p class="pv">y ${nw.length-8} más</p>`:''}<button class="btn sm" id="medOk">¡Bien!</button></div>`;
   return h}
 
-function newDraft(){const c=comps.find(c=>c.type==='copa'&&compState(c).live);return{date:today(),track:'',cc:'150cc',rows:{},comp:c?c.id:''}}
+function vHist(){
+  if(!allRaces.length)return `<h2>Carreras</h2><div class="empty">Todavía no hay ninguna carrera apuntada.</div>`;
+  const ps=Object.values(players).sort((a,b)=>a.name.localeCompare(b.name,'es'));if(histP&&!players[histP])histP='';
+  const all=histP?allRaces.filter(r=>(r.results||[]).some(x=>x.p===histP)):allRaces,G=gpGroups(allRaces),items=[],seen=new Set();
+  for(const r of all){if(r.gp){if(seen.has(r.gp))continue;seen.add(r.gp);items.push({r,g:G[r.gp]})}else items.push({r})}
+  const it=items.slice(0,histN);let h=`<h2>Carreras</h2><div class="filt"><select id="histP" aria-label="Filtrar por piloto"><option value="">Todos los pilotos</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===histP?'selected':''}>${esc(p.name)}</option>`).join('')}</select><span class="pv">${countLabel(all)}</span></div>`,last='',lastD='';
+  if(!it.length)h+='<div class="empty">Ninguna carrera con este piloto.</div>';
+  const cname=r=>r.warm?' · <span class="tag">Calentamiento</span>':r.comp&&compById(r.comp)?' · '+esc(compById(r.comp).name):'';
+  for(const {r,g} of it){const[y,m]=ymd(r.date),k=y+'-'+m;if(k!==last){h+=`<h3>${MESES[m-1]} ${y}</h3>`;last=k}
+    if(r.date!==lastD){lastD=r.date;const dr=races.filter(x=>x.date===r.date);if(units(dr)>1&&!r.warm){const ds=standings(dr).slice(0,3);h+=`<div class="day">Jornada del ${fmtDate(r.date)} · ${countLabel(dr)}: ${ds.map(o=>`<b>${esc(pname(o.id))}</b> ${o.pts}`).join(' · ')}</div>`}}
+    if(g){const t=gpTable(g),gs=gpSort(g),gid=r.gp;
+      h+=`<div class="race gp"><div class="h"><b>${esc(r.cup||'Gran Premio')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}${cname(r)}</span></div>
+      ${gs.some(x=>x.track)?`<p class="trk">${gs.map((x,i)=>`<span>${i+1}. ${esc(x.track||'?')}</span>`).join('')}</p>`:`<p class="trk">${gs.length} carreras</p>`}
+      <ol>${t.map((o,i)=>`<li><span class="p">${i+1}º</span><span class="dot" style="background:${esc(pcol(o.id))}"></span><span>${esc(pname(o.id))}</span><span class="v">${esc(o.v)}</span><span class="form" aria-label="Puestos: ${o.ps.join(', ')}">${o.ps.map(p=>`<b class="p${p}">${p||'–'}</b>`).join('')}</span><span class="x">${o.pts}</span></li>`).join('')}</ol>
+      ${isStaff()?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-gedit="${esc(gid)}">Editar GP</button><button class="btn alt sm" data-gdel="${esc(gid)}">${armed===gid?'¿Seguro? Pulsa otra vez':'Borrar GP'}</button></div>`:''}</div>`;continue}
+    const res=[...(r.results||[])].sort((a,b)=>a.pos-b.pos);
+    h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}${cname(r)}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc(x.v||'')}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
+    ${isStaff()?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
+  if(it.length&&!isStaff())h+=`<p class="pv" style="white-space:normal;text-align:center">¿Hay algún error? El admin puede corregirlo o borrarlo.</p>`;
+  if(items.length>histN)h+=`<button class="btn alt" id="more" style="width:100%">Ver más</button>`;
+  return h}
+
+function newDraft(mode){const c=comps.find(c=>c.type==='copa'&&compState(c).live);return{mode:mode||'gp',game:GM(),date:today(),track:'',cup:'',tracks:Array(GPN).fill(''),cc:'150cc',rows:{},comp:c?c.id:''}}
+function nextFree(k){const used=new Set(Object.values(draft.rows).filter(x=>x.on).map(x=>k<0?x.pos:x.ps?.[k]));const P=PT();for(let i=1;i<=P.length;i++)if(!used.has(i))return i;return 0}
 function vNueva(){
-  if(!canWrite)return `<h2>Nueva carrera</h2><div class="note err">Solo puedes ver los datos. Pide a quien creó la app que te invite como Editor para poder apuntar carreras.</div>`;
-  if(!draft)draft=newDraft();
+  if(!canWrite)return `<h2>Nueva carrera</h2><div class="note err">Solo puedes ver los datos.</div>`;
+  if(!draft)draft=newDraft();const gp=draft.mode==='gp',P=PT(),gname=GAMES[draft.game]?.c||'';
   const seen={};races.forEach((r,i)=>(r.results||[]).forEach(x=>{if(!(x.p in seen))seen[x.p]=i}));
   const ps=Object.values(players).sort((a,b)=>(seen[a.id]??1e9)-(seen[b.id]??1e9)||a.name.localeCompare(b.name,'es'));
-  const tracks=[...new Set(races.map(r=>(r.track||'').trim()).filter(Boolean))];
+  const tracks=[...new Set(races.map(r=>(r.track||'').trim()).filter(Boolean))],cups=[...new Set(races.map(r=>(r.cup||'').trim()).filter(Boolean))];
   const allV=[...new Map(races.flatMap(r=>(r.results||[]).map(x=>[vkey(x.v),(x.v||'').trim()])).filter(a=>a[0])).values()];
-  let h=`<h2>${editId?'Editar carrera':'Nueva carrera'}</h2>
-  <div class="grid2"><label class="f">Fecha<input type="date" id="dDate" value="${esc(draft.date)}"></label>
-  <label class="f">Circuito o copa<input type="text" id="dTrack" list="tl" placeholder="Ej.: Circuito del volcán" value="${esc(draft.track)}" autocomplete="off"></label>
-  ${(()=>{const ac=comps.filter(c=>c.type==='copa'&&(compState(c).live||c.id===draft.comp));return ac.length?`<label class="f">¿Cuenta para una copa?<select id="dComp"><option value="">No, carrera suelta</option>${ac.map(c=>`<option value="${esc(c.id)}" ${c.id===draft.comp?'selected':''}>${esc(c.name)} (${compRaces(c).length}/${c.n||4})</option>`).join('')}</select></label>`:''})()}
-  <label class="f">Cilindrada<select id="dCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===draft.cc?'selected':''}>${c}</option>`).join('')}</select></label></div>
-  <datalist id="tl">${tracks.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  const editing=editId||editGp;
+  let h=`<h2>${editing?(gp?'Editar Gran Premio':'Editar carrera'):(gp?'Nuevo Gran Premio':'Carrera suelta')}</h2>`;
+  if(!editing)h+=`<div class="seg" role="group" aria-label="Formato">${[['gp','Gran Premio'],['one','Carrera suelta']].map(([k,t])=>`<button class="chip" data-mode="${k}" aria-pressed="${draft.mode===k}">${t}</button>`).join('')}</div>`;
+  h+=`<div class="grid2"><label class="f">Fecha<input type="date" id="dDate" value="${esc(draft.date)}"></label>
+  ${gp?`<label class="f">Copa del juego<input type="text" id="dCup" list="cl" placeholder="Ej.: Copa Estrella" value="${esc(draft.cup)}" autocomplete="off"></label>`:`<label class="f">Circuito<input type="text" id="dTrack" list="tl" placeholder="Ej.: Circuito del volcán" value="${esc(draft.track)}" autocomplete="off"></label>`}
+  ${(()=>{const ac=comps.filter(c=>c.type==='copa'&&(compState(c).live||c.id===draft.comp));return ac.length&&!draft.warm?`<label class="f">¿Cuenta para una copa?<select id="dComp"><option value="">No, va suelto</option>${ac.map(c=>`<option value="${esc(c.id)}" ${c.id===draft.comp?'selected':''}>${esc(c.name)} (${units(compRaces(c))}${c.n>0?'/'+c.n:''} GP)</option>`).join('')}</select></label>`:''})()}
+  <label class="f">Cilindrada<select id="dCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===draft.cc?'selected':''}>${c}</option>`).join('')}</select></label>
+  ${gp?`<label class="f">Carreras del GP<select id="dNr">${[...new Set([2,3,4,5,6,8,draft.tracks.length])].sort((a,b)=>a-b).map(n=>`<option ${n===draft.tracks.length?'selected':''}>${n}</option>`).join('')}</select></label>`:''}</div>`;
+  h+=`<button class="chip warm" id="dWarm" aria-pressed="${!!draft.warm}">${draft.warm?'✓ ':''}Calentamiento: se apunta pero no puntúa en nada</button>`;
+  if(gp)h+=`<details class="trks"${draft.tracks.some(Boolean)?' open':''}><summary>Circuitos (opcional)</summary><div class="grid2">${draft.tracks.map((t,k)=>`<label class="f">Carrera ${k+1}<input type="text" list="tl" data-trk="${k}" value="${esc(t)}" autocomplete="off"></label>`).join('')}</div></details>`;
+  h+=`<datalist id="tl">${tracks.map(t=>`<option value="${esc(t)}">`).join('')}</datalist><datalist id="cl">${cups.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <datalist id="vl">${allV.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
-  <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h3 style="margin:0">¿Quién ha corrido?</h3>${races.length&&!editId?'<button class="btn alt sm" id="copyLast">Igual que la última</button>':''}</div>`;
+  <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h3 style="margin:0">¿Quién ha corrido?</h3>${races.length&&!editing?'<button class="btn alt sm" id="copyLast">Los mismos de la última</button>':''}</div>`;
   if(!ps.length)h+=`<div class="note">Aún no hay pilotos. Ve a <button class="btn alt sm" data-v="pilotos">Pilotos</button> para crear tu perfil o añadir a tus amigos.</div>`;
-  const cnt={};for(const r of Object.values(draft.rows))if(r.on&&r.pos)cnt[r.pos]=(cnt[r.pos]||0)+1;
-  for(const p of ps){const r=draft.rows[p.id]||{};h+=`<div class="ent${r.on?' on':''}"><div class="top"><button data-tog="${esc(p.id)}" aria-pressed="${!!r.on}"><span class="chk">${r.on?'✓':''}</span>${av(p.id)}<span>${esc(p.name)}</span></button>${r.on&&r.pos?`<span class="pv">+${PTS[r.pos-1]||0} pts</span>`:''}</div>
-    ${r.on?`<div class="fl"><label class="f">Puesto<select data-pos="${esc(p.id)}" class="${cnt[r.pos]>1?'dup':''}"><option value="">–</option>${PTS.map((_,i)=>`<option value="${i+1}" ${r.pos===i+1?'selected':''}>${i+1}º</option>`).join('')}</select></label>
-    <label class="f">Vehículo<input type="text" list="vl" data-veh="${esc(p.id)}" value="${esc(r.v||'')}" placeholder="Kart, moto…" autocomplete="off"></label></div>`:''}</div>`}
-  h+=`<p class="pv" style="white-space:normal">Puntos por puesto: ${PTS.map((p,i)=>(i+1)+'º '+p).join(' · ')}</p>
-  <div id="dErr"></div><div class="row" style="margin-top:10px"><button class="btn" id="save" style="flex:1">${editId?'Guardar cambios':'Guardar carrera'}</button>${editId?'<button class="btn alt" id="cancel">Cancelar</button>':''}</div>`;
+  const on=Object.values(draft.rows).filter(r=>r.on),dup=k=>{const c={};for(const r of on){const v=k<0?r.pos:r.ps?.[k];if(v)c[v]=(c[v]||0)+1}return c},D=gp?draft.tracks.map((_,k)=>dup(k)):[dup(-1)];
+  const opts=v=>`<option value="">–</option>${P.map((_,i)=>`<option value="${i+1}" ${v===i+1?'selected':''}>${i+1}º</option>`).join('')}`;
+  const tot=r=>gp?(r.ps||[]).reduce((a,p)=>a+(P[p-1]||0),0):(P[r.pos-1]||0);
+  for(const p of ps){const r=draft.rows[p.id]||{};h+=`<div class="ent${r.on?' on':''}"><div class="top"><button data-tog="${esc(p.id)}" aria-pressed="${!!r.on}"><span class="chk">${r.on?'✓':''}</span>${av(p.id)}<span>${esc(p.name)}</span></button>${r.on?`<span class="pv">+${tot(r)} pts</span>`:''}</div>
+    ${!r.on?'':gp?`<div class="gpr" style="grid-template-columns:repeat(${Math.min(4,draft.tracks.length)},minmax(0,1fr))">${draft.tracks.map((_,k)=>`<label class="f">C${k+1}<select data-gpos="${esc(p.id)}" data-k="${k}" class="${D[k][r.ps?.[k]]>1?'dup':''}">${opts(r.ps?.[k])}</select></label>`).join('')}</div><label class="f" style="margin-top:6px">Vehículo<input type="text" list="vl" data-veh="${esc(p.id)}" value="${esc(r.v||'')}" placeholder="Kart, moto…" autocomplete="off"></label>`
+    :`<div class="fl"><label class="f">Puesto<select data-pos="${esc(p.id)}" class="${D[0][r.pos]>1?'dup':''}">${opts(r.pos)}</select></label>
+    <label class="f">Vehículo<input type="text" list="vl" data-veh="${esc(p.id)}" value="${esc(r.v||'')}" placeholder="Kart, moto…" autocomplete="off"></label></div>`}</div>`}
+  if(gp&&on.length>1){const cl=ps.filter(p=>draft.rows[p.id]?.on).map(p=>({id:p.id,pts:tot(draft.rows[p.id]),l:draft.rows[p.id].ps?.at(-1)||99})).sort((a,b)=>b.pts-a.pts||a.l-b.l);
+    h+=`<h3>Clasificación del GP</h3><div class="day">${cl.map((o,i)=>`<b>${i+1}º ${esc(pname(o.id))}</b> ${o.pts}`).join(' · ')}</div>`}
+  h+=`<p class="pv" style="white-space:normal">${gp?'Si hay empate a puntos, gana el GP quien quedó mejor en la última carrera. ':''}Puntos por puesto en ${esc(gname)}: ${P.map((p,i)=>(i+1)+'º '+p).join(' · ')}${gp?'. Gana el GP quien más puntos sume en sus '+draft.tracks.length+' carreras.':''}</p>
+  <div id="dErr"></div><div class="row" style="margin-top:10px"><button class="btn" id="save" style="flex:1">${editing?'Guardar cambios':gp?'Guardar Gran Premio':'Guardar carrera'}</button>${editing?'<button class="btn alt" id="cancel">Cancelar</button>':''}</div>`;
   return h}
 
 function vRecords(){
   const ys=years();let h=`<h2 style="margin-top:34px">Récords</h2><div class="seg"><label class="f" style="display:flex;align-items:center;gap:8px;margin:0">Año <select id="recY" style="width:auto">${ys.map(y=>`<option ${y===recYear?'selected':''}>${y}</option>`).join('')}</select></label></div>`;
   const ry=races.filter(r=>ymd(r.date)[0]===recYear);
-  h+=`<h3>Campeones de cada mes · ${recYear}</h3><div class="scroll"><table><thead><tr><th>Mes</th><th>Campeón</th><th class="n">Pts</th><th class="n">Carr.</th></tr></thead><tbody>`;
+  h+=`<h3>Campeones de cada mes · ${recYear}</h3><div class="scroll"><table><thead><tr><th>Mes</th><th>Campeón</th><th class="n">Pts</th><th class="n">Jugado</th></tr></thead><tbody>`;
   if(!ry.length)h+=`<tr><td colspan="4" class="pv">Todavía no hay carreras en ${recYear}.</td></tr>`;
   for(let m=12;m>=1;m--){const rs=ry.filter(r=>ymd(r.date)[1]===m),w=standings(rs)[0];if(!rs.length)continue;h+=`<tr><td>${MESES[m-1]}</td><td>${w?`<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(w.id))}"></span>${esc(pname(w.id))}</span>`:'<span class="pv">–</span>'}</td><td class="n">${w?w.pts:''}</td><td class="n">${rs.length||''}</td></tr>`}
   h+=`</tbody></table></div><h3>Campeones de cada año</h3><div class="list">`;
@@ -391,13 +437,14 @@ function vRecords(){
   h+='</div>';
   const st=standings(races);
   if(st.length){const top=(f,min=0)=>[...st].filter(o=>o.n>=min).sort(f)[0];
-    const mw=top((a,b)=>b.w-a.w),mn=top((a,b)=>b.n-a.n),ma=top((a,b)=>b.pts/b.n-a.pts/a.n,5)||top((a,b)=>b.pts/b.n-a.pts/a.n);
+    const mg=top((a,b)=>b.gw-a.gw||b.pts-a.pts),mw=top((a,b)=>b.w-a.w),mn=top((a,b)=>b.n-a.n),ma=top((a,b)=>b.pts/b.n-a.pts/a.n,5)||top((a,b)=>b.pts/b.n-a.pts/a.n);
     let streak={n:0,id:null};const byP={};for(const r of [...races].reverse())for(const x of r.results||[]){byP[x.p]=x.pos===1?(byP[x.p]||0)+1:0;if(byP[x.p]>streak.n)streak={n:byP[x.p],id:x.p}}
     const vs=vstats(races),mu=mostUsed(vs),mv=[...vs].sort((a,b)=>b.w-a.w||b.pts-a.pts)[0];
     h+=`<h3>Récords de siempre</h3><div class="cards">
     <div class="kpi"><div class="k">Más victorias</div><div class="v">${mw.w}</div><div class="d">${esc(pname(mw.id))}</div></div>
     <div class="kpi"><div class="k">Mejor media de puntos</div><div class="v">${avg(ma.pts,ma.n)}</div><div class="d">${esc(pname(ma.id))} · ${ma.n} carreras</div></div>
     <div class="kpi"><div class="k">Racha de victorias</div><div class="v">${streak.n}</div><div class="d">${streak.id?esc(pname(streak.id)):'–'}</div></div>
+    ${mg&&mg.gw?`<div class="kpi"><div class="k">Más GP ganados</div><div class="v">${mg.gw}</div><div class="d">${esc(pname(mg.id))}</div></div>`:''}
     <div class="kpi"><div class="k">Más carreras</div><div class="v">${mn.n}</div><div class="d">${esc(pname(mn.id))}</div></div>
     ${mu?`<div class="kpi"><div class="k">Vehículo más usado</div><div class="v">${esc(mu.name)}</div><div class="d">${mu.n} carreras</div></div>`:''}
     ${mv&&mv.w?`<div class="kpi"><div class="k">Vehículo más ganador</div><div class="v">${esc(mv.name)}</div><div class="d">${mv.w} victorias</div></div>`:''}</div>`;
@@ -424,26 +471,28 @@ function vPilotos(){
   if(!guest)h+=`<h3>Añadir a otro amigo</h3><p class="pv" style="white-space:normal">Para apuntar sus carreras aunque todavía no haya abierto la app.</p><div class="row"><input type="text" id="gName" maxlength="24" placeholder="Nombre" style="flex:1;width:auto"><button class="btn" id="addG">Añadir</button></div>`;
   if(isStaff())h+=`<h3>Invitar a la liga</h3><p class="pv" style="white-space:normal">Este enlace ya lleva el código: quien lo abra entra directamente.</p><div class="row"><input type="text" readonly id="invL" value="${esc(location.origin+location.pathname+'#liga-'+LIGA)}" style="flex:1;width:auto;font-size:14px"><button class="btn alt" id="invC">Copiar</button></div>`;
   if(isAdmin())h+=`<h3>Copia de seguridad</h3><p class="pv" style="white-space:normal">Descarga todas las carreras para guardarlas o abrirlas en Excel.</p><div class="row"><button class="btn alt sm" id="expJ">Copia completa (.json)</button><button class="btn alt sm" id="expC">Carreras (.csv)</button><button class="btn alt sm" id="leave">Cambiar de liga</button></div>`;
+  if(isAdmin())h+=`<h3>Juego</h3><label class="f">Juego de la liga<select id="cfgGame">${Object.entries(GAMES).map(([k,g])=>`<option value="${k}" ${k===GM()?'selected':''}>${g.n} (hasta ${g.pts.length} pilotos)</option>`).join('')}</select></label><p class="pv" style="white-space:normal">Cambia la tabla de puntos de las carreras nuevas. Las ya apuntadas conservan sus puntos.</p>`;
   if(isStaff())h+=`<h3>${isAdmin()?'Administración':'Coadmin'}</h3><div class="note row" style="justify-content:space-between"><span style="flex:1">${isAdmin()?'Modo admin: control total. Los roles se cambian desde el perfil de cada piloto.':'Modo coadmin: puedes corregir carreras, editar perfiles y organizar torneos.'}</span><button class="btn alt sm" id="admOut">Salir</button></div>`;
   else h+=`<p style="text-align:center;margin-top:28px"><button class="btn alt sm" id="admIn">Soy admin o coadmin</button></p>`;
   return h}
 
 function profile(id){
-  const p=players[id];if(!p)return;const rs=races.filter(r=>(r.results||[]).some(x=>x.p===id));
+  const p=players[id];if(!p)return;const rs=races.filter(r=>(r.results||[]).some(x=>x.p===id));const wu=units(allRaces.filter(r=>r.warm&&(r.results||[]).some(x=>x.p===id)));
   const o=standings(races).find(x=>x.id===id),vs=vstats(races,id),mu=mostUsed(vs),bv=bestV(vs),me=myPlayer();
   const yrs=years().map(y=>{const s=standings(races.filter(r=>ymd(r.date)[0]===y)),i=s.findIndex(x=>x.id===id);return i<0?null:{y,pts:s[i].pts,rank:i+1,n:s[i].n}}).filter(Boolean);
   let h=`<div class="row" style="justify-content:space-between"><div class="row">${av(id,1)}<div><h2 style="margin:0">${esc(pname(id))}</h2><div class="pv">${me&&me.id===id?'Tu perfil · ':''}${esc(ROLES[roleOf(id)])}${notas[id]?.alias?' · se llama '+esc(p.name):''}</div></div></div><button class="btn alt sm" id="close">Cerrar</button></div>
   <div class="cards" style="margin-top:16px"><div class="kpi"><div class="k">Puntos totales</div><div class="v">${o?o.pts:0}</div><div class="d">${o?'media '+avg(o.pts,o.n)+' por carrera':'–'}</div></div>
   <div class="kpi"><div class="k">Victorias</div><div class="v">${o?o.w:0}</div><div class="d">${o?o.pod+' podios en '+o.n+' carreras':'–'}</div></div>
+  <div class="kpi"><div class="k">Grandes Premios ganados</div><div class="v">${o?o.gw:0}</div><div class="d">${o?'de '+o.g+' jugados':'–'}${wu?' · '+wu+' calentamiento'+(wu>1?'s':''):''}</div></div>
   <div class="kpi"><div class="k">Vehículo más usado</div><div class="v">${mu?esc(mu.name):'–'}</div><div class="d">${mu?mu.n+' carreras':''}</div></div>
   <div class="kpi"><div class="k">Con el que mejor corre</div><div class="v">${bv?esc(bv.name):'–'}</div><div class="d">${bv?avg(bv.pts,bv.n)+' pts de media · '+avg(bv.ps,bv.n)+'º':''}</div></div></div>`;
-  if(!isGuest(id)){const ms=medals(id),ok=ms.filter(m=>m.ok);h+=`<h3>Medallas · ${ok.length}</h3><div class="meds">${[...ok,...ms.filter(m=>!m.ok)].map(m=>`<div class="med${m.ok?'':' off'} t${m.t}"><i>${esc(m.ic)}</i><b>${esc(m.n)}</b><span>${esc(m.d)}</span></div>`).join('')}</div>`}
+  if(!isGuest(id)){const ms=medals(id),ok=ms.filter(m=>m.ok);const pend=ms.filter(m=>!m.ok);h+=`<h3>Medallas · ${ok.length}</h3>${ok.length?`<div class="meds">${ok.map(m=>`<div class="med${m.ok?'':' off'} t${m.t}"><i>${esc(m.ic)}</i><b>${esc(m.n)}</b><span>${esc(m.d)}</span></div>`).join('')}</div>`:'<p class="pv">Todavía ninguna. ¡A correr!</p>'}${pend.length?`<details class="trks"><summary>Por conseguir · ${pend.length}</summary><div class="meds">${pend.map(m=>`<div class="med${m.ok?'':' off'} t${m.t}"><i>${esc(m.ic)}</i><b>${esc(m.n)}</b><span>${esc(m.d)}</span></div>`).join('')}</div></details>`:''}`}
   if(yrs.length)h+=`<h3>Por años</h3><table><thead><tr><th>Año</th><th class="n">Puesto</th><th class="n">Pts</th><th class="n">Carr.</th></tr></thead><tbody>${yrs.map(r=>`<tr><td>${r.y}</td><td class="n">${r.rank}º</td><td class="n">${r.pts}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>`;
   if(vs.length)h+=`<h3>Sus vehículos</h3>`+vTable(vs);
   const hh={};for(const r of rs){const me2=r.results.find(x=>x.p===id);for(const x of r.results){if(x.p===id)continue;const o2=hh[x.p]??={n:0,a:0};o2.n++;if(me2.pos<x.pos)o2.a++}}
   const hl=Object.entries(hh).sort((a,b)=>b[1].n-a[1].n);
   if(hl.length)h+=`<h3>Cara a cara</h3><div class="scroll"><table><thead><tr><th>Rival</th><th class="n">Juntos</th><th class="n">Por delante</th><th></th></tr></thead><tbody>${hl.map(([r,o2])=>`<tr><td><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(r))}"></span>${esc(pname(r))}</span></td><td class="n">${o2.n}</td><td class="n">${o2.a} (${Math.round(100*o2.a/o2.n)}%)</td><td style="width:30%"><div class="bar"><i style="width:${Math.round(100*o2.a/o2.n)}%"></i></div></td></tr>`).join('')}</tbody></table></div>`;
-  if(rs.length)h+=`<h3>Últimas carreras</h3><div class="list">${rs.slice(0,10).map(r=>{const x=r.results.find(x=>x.p===id);return `<div class="li"><span class="pos">${x.pos}º</span><span class="mid"><div class="t">${esc(r.track||'Carrera')}</div><div class="s">${fmtDate(r.date)}${x.v?' · '+esc(x.v):''}</div></span><span class="big">+${x.pts}</span></div>`}).join('')}</div>`;
+  if(rs.length)h+=`<h3>Últimas carreras</h3><div class="list">${rs.slice(0,10).map(r=>{const x=r.results.find(x=>x.p===id);return `<div class="li"><span class="pos">${x.pos}º</span><span class="mid"><div class="t">${esc(rname(r))}</div><div class="s">${fmtDate(r.date)}${x.v?' · '+esc(x.v):''}</div></span><span class="big">+${x.pts}</span></div>`}).join('')}</div>`;
   const mine=me&&me.id===id;
   if(mine||isStaff())h+=`<h3>${mine&&!isStaff()?'Editar mi perfil':'Editar perfil'}</h3><div class="grid2"><label class="f">Nombre<input type="text" id="pName" maxlength="24" value="${esc(p.name)}"></label>${isGuest(id)&&!isStaff()?'':`<div><span class="f" style="font-size:14px;color:var(--mute)">Color</span><div class="sw" id="pCol">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-pressed="${c===p.color}" aria-label="Color"></button>`).join('')}</div></div>`}</div>
     ${isAdmin()&&!mine?`<label class="f" style="margin-top:10px">Rol<select id="pRole">${['corredor','coadmin','invitado'].map(r=>`<option value="${r}" ${roleOf(id)===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></label>`:''}
@@ -456,14 +505,14 @@ function profile(id){
 // ===== Torneos (ligas y copas) =====
 const compById=id=>comps.find(c=>c.id===id);
 function compRaces(c){return c.type==='copa'?races.filter(r=>r.comp===c.id):races.filter(r=>r.date>=c.start&&r.date<=c.end)}
-function compState(c){const d=today(),n=compRaces(c).length;
-  if(c.type==='copa'){const done=n>=(c.n||4)||d>c.end;return{done,live:!done&&d>=c.start,soon:!done&&d<c.start}}
+function compState(c){const d=today(),n=units(compRaces(c));
+  if(c.type==='copa'){const done=(c.n>0&&n>=c.n)||d>c.end;return{done,live:!done&&d>=c.start,soon:!done&&d<c.start}}
   return{done:d>c.end,live:d>=c.start&&d<=c.end,soon:d<c.start}}
 const compWho=c=>standings(compRaces(c)).filter(o=>players[o.id]);
 const tipo=c=>c.type==='copa'?'Copa':'Liga';
 function compLine(c){const st=compState(c),rs=compRaces(c),w=compWho(c);const dates=c.start===c.end?fmtDate(c.start):fmtDate(c.start)+' – '+fmtDate(c.end);
-  const prog=c.type==='copa'?Math.min(1,rs.length/(c.n||4)):Math.min(1,Math.max(0,(Date.parse(today())-Date.parse(c.start))/(Date.parse(c.end)-Date.parse(c.start)+864e5)));
-  const sub=c.type==='copa'?`${rs.length}/${c.n||4} carreras`:`${rs.length} carrera${rs.length===1?'':'s'}`;
+  const prog=c.type==='copa'&&c.n>0?Math.min(1,units(rs)/c.n):Math.min(1,Math.max(0,(Date.parse(today())-Date.parse(c.start))/(Date.parse(c.end)-Date.parse(c.start)+864e5)));
+  const sub=c.type==='copa'&&c.n>0?`${units(rs)}/${c.n} GP`:rs.length?countLabel(rs):'Sin carreras';
   const lead=w[0]?(st.done?'Ganó ':'Lidera ')+pname(w[0].id)+' ('+w[0].pts+')':'Sin carreras todavía';
   return `<button class="li comp" data-cview="${esc(c.id)}">${w[0]?av(w[0].id):`<span class="av" style="background:#888">?</span>`}<span class="mid"><div class="t">${esc(c.name)} <span class="tag">${tipo(c)}</span></div><div class="s">${esc(dates)} · ${sub}</div><div class="s">${esc(lead)}</div>${st.done?'':`<div class="prog"><i style="width:${Math.round(prog*100)}%"></i></div>`}</span></button>`}
 function vTorneos(){
@@ -475,10 +524,10 @@ function vTorneos(){
   if(done.length)h+=`<h3>Terminados</h3><div class="list">${done.map(compLine).join('')}</div>`;
   return h+vRecords()}
 function compSheet(id){const c=compById(id);if(!c)return;const st=compState(c),rs=compRaces(c),w=compWho(c),rk=ranks(w);
-  let h=`<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(c.name)}</h2><div class="pv">${tipo(c)} · ${esc(c.start===c.end?fmtDate(c.start):fmtDate(c.start)+' – '+fmtDate(c.end))}${c.type==='copa'?' · '+rs.length+'/'+(c.n||4)+' carreras':''} · ${st.done?'Terminado':st.live?'En juego':'Próximamente'}</div></div><button class="btn alt sm" id="close">Cerrar</button></div>`;
-  h+=w.length?`<div class="list" style="margin-top:14px">${w.map((o,i)=>`<div class="li"><span class="pos">${rk[i]}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.w} vic · ${o.n} carr · media ${avg(o.ps,o.n)}º</div></span><span class="big">${o.pts}<small>puntos</small></span></div>`).join('')}</div>`:'<div class="empty">Aún no hay carreras en este torneo.</div>';
-  if(c.type==='copa'&&!st.done)h+=`<p class="pv" style="white-space:normal">Al apuntar una carrera, elige esta copa en «¿Cuenta para una copa?».</p>`;
-  if(c.type==='liga')h+=`<p class="pv" style="white-space:normal">Cuentan todas las carreras entre esas fechas.</p>`;
+  let h=`<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(c.name)}</h2><div class="pv">${tipo(c)} · ${esc(c.start===c.end?fmtDate(c.start):fmtDate(c.start)+' – '+fmtDate(c.end))}${c.type==='copa'&&c.n>0?' · '+units(rs)+'/'+c.n+' GP':rs.length?' · '+countLabel(rs):''} · ${st.done?'Terminado':st.live?'En juego':'Próximamente'}</div></div><button class="btn alt sm" id="close">Cerrar</button></div>`;
+  h+=w.length?`<div class="list" style="margin-top:14px">${w.map((o,i)=>`<div class="li"><span class="pos">${rk[i]}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.g?o.gw+' GP ganados · ':''}${o.w} vic · ${o.n} carr · media ${avg(o.ps,o.n)}º</div></span><span class="big">${o.pts}<small>puntos</small></span></div>`).join('')}</div>`:'<div class="empty">Aún no hay carreras en este torneo.</div>';
+  if(c.type==='copa'&&!st.done)h+=`<p class="pv" style="white-space:normal">Al apuntar un Gran Premio, elige esta copa en «¿Cuenta para una copa?». Gana quien más puntos sume; si empatan, quien más GP haya ganado.</p>`;
+  if(c.type==='liga')h+=`<p class="pv" style="white-space:normal">Cuentan todos los Grandes Premios y carreras entre esas fechas, menos los calentamientos. Gana quien más puntos sume; si empatan, quien más GP haya ganado.</p>`;
   if(isStaff())h+=`<div class="row" style="margin-top:12px"><button class="btn alt sm" data-cedit="${esc(c.id)}">Editar</button>${isAdmin()?`<button class="btn alt sm" data-cdel="${esc(c.id)}">Borrar torneo</button>`:''}</div>`;
   $('#sheetIn').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.id=''}
 function monthEnd(y,m){return new Date(y,m,0).getDate()}
@@ -494,11 +543,11 @@ function compForm(id){const c=id?compById(id):null;
   <form id="cfF"><div id="cfI">
   <label class="f" style="margin-top:12px">Nombre<input type="text" id="cfName" maxlength="40" value="${esc(c?.name||'')}" placeholder="Ej.: Copa Invierno"></label>
   <div class="seg" role="group" aria-label="Tipo">${[['liga','Liga'],['copa','Copa']].map(([k,t])=>`<button type="button" class="chip" data-ct="${k}" aria-pressed="${(c?.type||'liga')===k}">${t}</button>`).join('')}</div>
-  <p class="pv" style="white-space:normal;margin:4px 0 0">Liga: cuentan todas las carreras del periodo. Copa: un número fijo de carreras que se marcan al apuntarlas.</p>
+  <p class="pv" style="white-space:normal;margin:4px 0 0">Liga: cuenta todo lo que juguéis en esas fechas. Copa: solo los Grandes Premios que marquéis para ella, con o sin un número fijo.</p>
   ${c?'':`<div class="seg" role="group" aria-label="Duración">${[['hoy','Hoy'],['mes','Este mes'],['meses','Varios meses'],['anio','Este año'],['fechas','Elegir fechas']].map(([k,t],i)=>`<button type="button" class="chip" data-cp="${k}" aria-pressed="${i===1}">${t}</button>`).join('')}</div>`}
   <div class="grid2"><label class="f" hidden>Meses<input type="text" inputmode="numeric" id="cfM" value="3"></label>
   <label class="f">Empieza<input type="date" id="cfA" value="${esc(c?.start||'')}"></label><label class="f">Termina<input type="date" id="cfB" value="${esc(c?.end||'')}"></label>
-  <label class="f" id="cfN" ${(c?.type||'liga')==='copa'?'':'hidden'}>Carreras de la copa<select id="cfNs">${[2,3,4,5,6,8,10,12].map(n=>`<option ${n===(c?.n||4)?'selected':''}>${n}</option>`).join('')}</select></label></div>
+  <label class="f" id="cfN" ${(c?.type||'liga')==='copa'?'':'hidden'}>Grandes Premios<select id="cfNs">${[0,1,2,3,4,5,6,8,10,12].map(n=>`<option value="${n}" ${n===(c?.n||0)?'selected':''}>${n?n+' GP':'Sin límite (hasta la fecha final)'}</option>`).join('')}</select></label></div>
   </div><div id="cfE"></div><button class="btn" style="width:100%;margin-top:12px">${c?'Guardar cambios':'Crear torneo'}</button></form>`;
   $('#sheet').hidden=false;$('#sheet').dataset.id='';if(!c)compPreset('mes');
   $('#cfM').addEventListener('input',()=>compPreset('meses'));
@@ -509,29 +558,64 @@ function compForm(id){const c=id?compById(id):null;
     try{await db.staff('comps/'+(c?c.id:'c'+uid()),'set',d);$('#sheet').hidden=true;toast(c?'Torneo actualizado':'¡Torneo creado!')}catch(er){adminFail(er)}})}
 
 // ===== Medallas =====
-function medals(id){const out=[],mine=races.filter(r=>(r.results||[]).some(x=>x.p===id)),asc=[...mine].reverse();
-  const res=asc.map(r=>r.results.find(x=>x.p===id)),w=res.filter(x=>x.pos===1).length,pts=res.reduce((a,x)=>a+(x.pts||0),0),n=res.length;
-  const add=(ok,n2,d,ic,t)=>out.push({ok,n:n2,d,ic,t});
-  // torneos terminados
-  for(const c of comps){if(!compState(c).done)continue;const st=compWho(c).filter(o=>!isGuest(o.id)),i=st.findIndex(o=>o.id===id);
-    if(i===0)add(true,(c.type==='copa'?'Ganador: ':'Campeón: ')+c.name,tipo(c)+' de '+fmtDate(c.end).split(' ').slice(1).join(' '),'1',1);
-    else if(i===1||i===2)add(true,'Podio: '+c.name,(i+1)+'º en la '+tipo(c).toLowerCase(),String(i+1),i+1)}
-  // campeón del mes (meses ya cerrados)
-  const cm=today().slice(0,7),months=[...new Set(races.map(r=>r.date.slice(0,7)))].filter(m=>m<cm);
-  for(const m of months){const st=standings(races.filter(r=>r.date.startsWith(m))).filter(o=>!isGuest(o.id));if(st[0]?.id===id){const[y,mm]=m.split('-').map(Number);add(true,'Campeón de '+MESES[mm-1].toLowerCase(),'El mejor de '+MESES[mm-1].toLowerCase()+' '+y,'M',1)}}
-  // remontada y pleno: copas y jornadas de 3 o más carreras
-  const groups=[...comps.filter(c=>c.type==='copa'&&compState(c).done).map(c=>compRaces(c)),...Object.values(races.reduce((g,r)=>{(g[r.date]??=[]).push(r);return g},{}))].filter(g=>g.length>=3);
-  let rem=false,ple=false;for(const g of groups){const a=[...g].sort((x,y)=>(x.createdAt||0)-(y.createdAt||0));if(!a.every(r=>r.results.some(x=>x.p===id)))continue;
-    const first=standings([a[0]]),fin=standings(a);if(fin[0]?.id===id&&first.findIndex(o=>o.id===id)>=Math.min(2,first.length-1))rem=true;if(a.every(r=>r.results.find(x=>x.p===id).pos===1))ple=true}
-  add(rem,'Remontada','Ganar una copa o jornada yendo atrás tras la 1ª carrera','R',1);
-  add(ple,'Pleno','Ganar todas las carreras de una copa o jornada (mín. 3)','P',1);
-  let sk=0,bs=0;for(const x of res){sk=x.pos===1?sk+1:0;bs=Math.max(bs,sk)}add(bs>=3,'En racha','3 victorias seguidas','3',2);
+// Fijas por progreso (solo se enseña el siguiente escalón bloqueado), únicas por hazaña y
+// generadas con el tiempo: una por cada liga, copa, mes, año, circuito y copa del juego.
+function medals(id){const out=[],add=(ok,n,d,ic,t,k)=>out.push({ok:!!ok,n,d,ic,t,k:k||''});
+  const mine=races.filter(r=>(r.results||[]).some(x=>x.p===id)),asc=[...mine].reverse(),me=r=>r.results.find(x=>x.p===id);
+  const res=asc.map(me),n=res.length,w=res.filter(x=>x.pos===1).length,pts=res.reduce((a,x)=>a+(x.pts||0),0);
+  const all=standings(races),o=all.find(x=>x.id===id)||{g:0,gw:0};const off=id2=>isGuest(id2);
+  // escalones: solo el primero sin conseguir aparece como pendiente
+  const tiers=(v,list,name,desc,ic,k)=>{let shown=false;for(const[x,t] of list){const ok=v>=x;if(!ok&&shown)break;if(!ok)shown=true;add(ok,name(x),desc(x),ic(x),t,k)}};
+  tiers(w,[[1,3],[5,3],[10,2],[25,2],[50,1],[100,1]],x=>x===1?'Primera victoria':x+' victorias',x=>x===1?'Ganar una carrera':'Ganar '+x+' carreras',x=>String(x),'vic');
+  tiers(o.gw,[[1,3],[3,3],[5,2],[10,2],[25,1],[50,1]],x=>x===1?'Primer Gran Premio':x+' Grandes Premios',x=>x===1?'Ganar un Gran Premio':'Ganar '+x+' Grandes Premios',x=>'G'+x,'gp');
+  tiers(pts,[[100,3],[250,3],[500,2],[1000,2],[2500,1],[5000,1]],x=>x+' puntos',x=>'Sumar '+x+' puntos',x=>x>=1000?(x/1000)+'k':String(x),'pts');
+  tiers(n,[[10,0],[50,0],[100,0],[250,0],[500,0]],x=>x+' carreras',x=>'Correr '+x+' carreras',x=>String(x),'n');
+  tiers(o.g,[[5,0],[25,0],[50,0],[100,0]],x=>x+' GP jugados',x=>'Terminar '+x+' Grandes Premios',x=>String(x),'g');
+  const days=new Set(mine.map(r=>r.date));tiers(days.size,[[5,0],[15,0],[30,0],[60,0]],x=>x===5?'Fijo':x+' jornadas',x=>'Jugar '+x+' días distintos',x=>'D'+x,'d');
+  const trs=new Set(mine.map(r=>vkey(r.track)).filter(Boolean));tiers(trs.size,[[10,0],[25,0],[48,2]],x=>x===48?'Lo ha visto todo':'Trotamundos '+x,x=>'Correr en '+x+' circuitos distintos',x=>'T'+x,'t');
+  const vv={};for(const x of res){const k=vkey(x.v);if(k)vv[k]=(vv[k]||0)+1}
+  tiers(Object.keys(vv).length,[[5,0],[10,0]],x=>'Coleccionista '+x,x=>'Usar '+x+' vehículos distintos',x=>'C'+x,'col');
+  add(Math.max(0,...Object.values(vv))>=25,'Fiel a su máquina','25 carreras con el mismo vehículo','F',2);
   const wv=new Set(res.filter(x=>x.pos===1&&x.v).map(x=>vkey(x.v)));add(wv.size>=3,'Todoterreno','Ganar con 3 vehículos distintos','V',2);
-  const tk={};for(const r of races){const k=vkey(r.track);if(k)(tk[k]??=[]).push(r)}let king=false;for(const g of Object.values(tk)){const s2=standings(g).sort((a,b)=>b.w-a.w);if(s2[0]?.id===id&&s2[0].w>=2&&(s2[1]?.w||0)<s2[0].w)king=true}
-  add(king,'Rey del circuito','Más victorias que nadie en un circuito (mín. 2)','K',2);
-  for(const [k,t] of [[1,3],[5,3],[10,2],[25,2],[50,1]])add(w>=k,k===1?'Primera victoria':k+' victorias',k===1?'Ganar una carrera':'Ganar '+k+' carreras',String(k),t);
-  for(const [k,t] of [[100,3],[250,2],[500,2],[1000,1]])add(pts>=k,k+' puntos','Sumar '+k+' puntos',String(k),t);
-  for(const [k,t] of [[10,0],[50,0],[100,0]])add(n>=k,k+' carreras','Correr '+k+' carreras',String(k),t);
+  let sk=0,bs=0,pd=0,bp=0;for(const x of res){sk=x.pos===1?sk+1:0;bs=Math.max(bs,sk);pd=x.pos<=3?pd+1:0;bp=Math.max(bp,pd)}
+  add(bs>=3,'En racha','3 victorias seguidas','3',2);add(bs>=5,'Imparable','5 victorias seguidas','5',1);add(bp>=10,'Regular','10 carreras seguidas en el podio','R',2);
+  // remontadas y plenos: GP, copas terminadas y jornadas de 3 o más carreras
+  const G=gpGroups(races),groups=[...Object.values(G),...comps.filter(c=>c.type==='copa'&&compState(c).done).map(compRaces),...Object.values(races.reduce((g,r)=>{(g[r.date]??=[]).push(r);return g},{}))].filter(g=>g.length>=3);
+  let rem=false,ple=false;for(const g of groups){const a=[...g].sort((x,y)=>x.date.localeCompare(y.date)||(x.createdAt||0)-(y.createdAt||0)||(x.gpn||0)-(y.gpn||0));if(!a.every(r=>r.results.some(x=>x.p===id)))continue;
+    const first=standings([a[0]]),fin=standings(a);if(fin[0]?.id===id&&first.findIndex(o=>o.id===id)>=Math.min(2,first.length-1))rem=true;if(a.every(r=>me(r).pos===1))ple=true}
+  add(rem,'Remontada','Ganar un GP, copa o jornada yendo 3º o peor tras la 1ª carrera','R',1);
+  add(ple,'Pleno','Ganar todas las carreras de un GP, copa o jornada','P',1);
+  // hazañas dentro de un Gran Premio
+  let foto=false,pal=false,pod=false,mata=false;const lead=all.find(x=>!off(x.id))?.id;const gpDay={};
+  for(const g of Object.values(G)){const t=gpTable(g);if(!t.some(x=>x.id===id))continue;const i=t.findIndex(x=>x.id===id);
+    if(i===0){const d=t[0].pts-(t[1]?.pts??0);if(t.length>1&&d<=2)foto=true;if(t.length>1&&d>=15)pal=true;if(lead&&lead!==id&&t.some(x=>x.id===lead))mata=true;gpDay[g[0].date]=(gpDay[g[0].date]||0)+1}
+    if(g.length>=4&&t[i].ps.every(p=>p&&p<=3))pod=true}
+  add(foto,'Foto finish','Ganar un GP por 2 puntos o menos','FF',2);add(pal,'Paliza','Ganar un GP con 15 puntos o más de ventaja','!',2);
+  add(pod,'Siempre arriba','Todas las carreras de un GP en el podio','A',2);add(mata,'Matagigantes','Ganar un GP en el que corre el líder de la general','M',1);
+  const dbl=Math.max(0,...Object.values(gpDay));add(dbl>=2,'Doblete','Ganar 2 GP el mismo día','x2',2);add(dbl>=3,'Triplete','Ganar 3 GP el mismo día','x3',1);
+  const perDay={};for(const r of mine)perDay[r.date]=(perDay[r.date]||[]).concat(r);const dayMax=Math.max(0,...Object.values(perDay).map(units)),dayRaces=Math.max(0,...Object.values(perDay).map(a=>a.length));
+  add(dayMax>=5,'Maratón','Jugar 5 GP o carreras sueltas en un mismo día','5+',0);add(dayRaces>=20,'Noche larga','Correr 20 carreras en un mismo día','20',0);
+  let phoenix=false;for(const a of Object.values(perDay)){const s2=[...a].sort((x,y)=>(x.createdAt||0)-(y.createdAt||0)||(x.gpn||0)-(y.gpn||0));for(let i=1;i<s2.length;i++){const p0=me(s2[i-1]),p1=me(s2[i]);if(p0.pos===s2[i-1].results.length&&s2[i-1].results.length>=3&&p1.pos===1)phoenix=true}}
+  add(phoenix,'Del último al primero','Quedar último y ganar la siguiente carrera','↑',1);
+  add(res.some((x,i)=>x.pos===1&&asc[i].cc==='200cc'),'Supersónico','Ganar una carrera en 200cc','200',2);
+  add(res.some((x,i)=>x.pos===1&&asc[i].cc==='Espejo'),'Mundo al revés','Ganar una carrera en modo espejo','E',2);
+  add(new Set(mine.map(r=>r.game||'mk8')).size>=2,'Multijuego','Correr en dos juegos distintos','2J',0);
+  add(allRaces.some(r=>r.warm&&(r.results||[]).some(x=>x.p===id)),'Calentando motores','Jugar un calentamiento','C',0);
+  // generadas con el tiempo: torneos
+  for(const c of [...comps].sort((a,b)=>a.end.localeCompare(b.end))){const st=compWho(c).filter(x=>!off(x.id)),i=st.findIndex(x=>x.id===id),done=compState(c).done,when=fmtDate(c.end).split(' ').slice(1).join(' ');
+    if(!done){if(i===0&&st.length>1)add(true,'Líder: '+c.name,'Va primero en la '+tipo(c).toLowerCase()+' en juego','L',3);continue}
+    if(i===0)add(true,(c.type==='copa'?'Ganador: ':'Campeón: ')+c.name,tipo(c)+' de '+when,'1',1);
+    else if(i===1||i===2)add(true,'Podio: '+c.name,(i+1)+'º en la '+tipo(c).toLowerCase(),String(i+1),i+1);
+    else if(i>0)add(true,'Participante: '+c.name,'Corrió la '+tipo(c).toLowerCase()+' de '+when,'✓',0)}
+  // generadas con el tiempo: meses y años cerrados
+  const cm=today().slice(0,7),cy=today().slice(0,4);
+  for(const m of [...new Set(races.map(r=>r.date.slice(0,7)))].filter(m=>m<cm).sort()){const st=standings(races.filter(r=>r.date.startsWith(m))).filter(x=>!off(x.id));if(st[0]?.id===id){const[y,mm]=m.split('-').map(Number);add(true,'Campeón de '+MESES[mm-1].toLowerCase(),'El mejor de '+MESES[mm-1].toLowerCase()+' '+y,'M',1)}}
+  for(const y of [...new Set(races.map(r=>r.date.slice(0,4)))].filter(y=>y<cy).sort()){const st=standings(races.filter(r=>r.date.startsWith(y))).filter(x=>!off(x.id));if(st[0]?.id===id)add(true,'Campeón de '+y,'El mejor de todo el año','★',1)}
+  // generadas con el tiempo: circuitos y copas del juego
+  const tk={};for(const r of races){const k=vkey(r.track);if(k)(tk[k]??=[]).push(r)}
+  for(const g of Object.values(tk)){const s2=standings(g).filter(x=>!off(x.id)).sort((a,b)=>b.w-a.w);if(s2[0]?.id===id&&s2[0].w>=2&&(s2[1]?.w||0)<s2[0].w)add(true,'Rey de '+g[0].track.trim(),'Más victorias que nadie en este circuito','K',2)}
+  const ck={};for(const g of Object.values(G)){const k=vkey(g[0].cup);if(k)(ck[k]??=[]).push(g)}
+  for(const gs of Object.values(ck)){const wn={};for(const g of gs){const t=gpTable(g).filter(x=>!off(x.id));if(t[0])wn[t[0].id]=(wn[t[0].id]||0)+1}const top=Object.entries(wn).sort((a,b)=>b[1]-a[1]);if(top[0]?.[0]===id&&top[0][1]>=2&&(top[1]?.[1]||0)<top[0][1])add(true,'Dueño de '+gs[0][0].cup.trim(),'Ha ganado este GP más veces que nadie','D',2)}
   return out}
 
 function render(){
@@ -552,20 +636,28 @@ function go(){const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view)show
 function show(v){view=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch{}if(!$('#sheet').hidden){$('#sheet').hidden=true;$('#sheet').dataset.id=''}render();scrollTo(0,0)}
 addEventListener('hashchange',go);
 
-function copyLast(){const l=races[0];draft=draft||newDraft();if(l?.comp&&compById(l.comp)&&compState(compById(l.comp)).live)draft.comp=l.comp;draft.rows={};if(l)for(const x of l.results||[])if(players[x.p])draft.rows[x.p]={on:true,v:x.v||''};draft.track='';draft.cc=l?.cc||draft.cc}
+function copyLast(mode){const l=allRaces[0];draft=newDraft(mode||draft?.mode);if(l?.comp&&compById(l.comp)&&compState(compById(l.comp)).live)draft.comp=l.comp;if(l)for(const x of l.results||[])if(players[x.p])draft.rows[x.p]={on:true,v:x.v||''};
+  for(const r of Object.values(draft.rows)){if(draft.mode==='gp'){r.ps=[];for(let k=0;k<GPN;k++)r.ps[k]=nextFree(k)}else r.pos=nextFree(-1)}draft.cc=l?.cc||draft.cc}
 function dl(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function saveRace(){
-  const err=m=>{$('#dErr').innerHTML=`<div class="note err">${esc(m)}</div>`};
+  const err=m=>{$('#dErr').innerHTML=`<div class="note err">${esc(m)}</div>`},gp=draft.mode==='gp',P=PT();
   const res=Object.entries(draft.rows).filter(([id,r])=>r.on&&players[id]);
   if(!res.length)return err('Marca al menos un piloto.');
-  if(res.some(([,r])=>!r.pos))return err('Falta el puesto de algún piloto.');
-  const pos=res.map(([,r])=>r.pos);if(new Set(pos).size!==pos.length)return err('Hay dos pilotos con el mismo puesto.');
-  const data={date:draft.date||today(),track:draft.track.trim().slice(0,60),cc:draft.cc,results:res.map(([id,r])=>({p:id,pos:r.pos,v:(r.v||'').trim().slice(0,40),pts:PTS[r.pos-1]||0})),updatedAt:Date.now()};if(draft.comp&&compById(draft.comp))data.comp=draft.comp;
-  const b=$('#save');b.disabled=true;
-  try{if(editId){const old=races.find(r=>r.id===editId);await db.staff('races/'+editId,'set',{...data,createdAt:old?.createdAt||Date.now(),by:old?.by||myId||''})}
-    else await db.doc('races/r'+uid()).set({...data,createdAt:Date.now(),by:myId||''});
-    const wasEdit=!!editId;draft=null;editId=null;show('historial');if(wasEdit)toast('Carrera actualizada');else toast('¡Carrera guardada!','Otra igual',()=>{copyLast();show('nueva')})}
-  catch(e){b.disabled=false;editId?adminFail(e):writeFail(e)}}
+  const cols=gp?draft.tracks.map((_,k)=>res.map(([,r])=>r.ps?.[k]||0)):[res.map(([,r])=>r.pos||0)];
+  for(const [k,c] of cols.entries()){const w=gp?' en la carrera '+(k+1):'';if(c.some(v=>!v))return err('Falta el puesto de algún piloto'+w+'.');if(new Set(c).size!==c.length)return err('Hay dos pilotos con el mismo puesto'+w+'.')}
+  const now2=Date.now(),base={date:draft.date||today(),cc:draft.cc,game:draft.game,updatedAt:now2};if(draft.warm)base.warm=true;else if(draft.comp&&compById(draft.comp))base.comp=draft.comp;
+  const b=$('#save');b.disabled=true;const wasEdit=!!(editId||editGp);
+  try{
+    if(gp){const gid=editGp||'g'+uid(),old=editGp?gpSort(allRaces.filter(r=>r.gp===editGp)):[];
+      const docs=draft.tracks.map((t,k)=>{const o=old.find(r=>r.gpn===k+1);return['races/'+(o?o.id:'r'+uid()+k),{...base,track:t.trim().slice(0,60),cup:draft.cup.trim().slice(0,40),gp:gid,gpn:k+1,
+        results:res.map(([id,r])=>({p:id,pos:r.ps[k],v:(r.v||'').trim().slice(0,40),pts:P[r.ps[k]-1]||0})),createdAt:o?.createdAt||now2+k,by:o?.by||myId||''}]});
+      if(editGp)await db.staffMany([...docs.map(([p,d])=>[p,'set',d]),...old.filter(r=>!docs.some(([p])=>p==='races/'+r.id)).map(r=>['races/'+r.id,'delete'])]);else await db.batch(docs)}
+    else{const data={...base,track:draft.track.trim().slice(0,60),results:res.map(([id,r])=>({p:id,pos:r.pos,v:(r.v||'').trim().slice(0,40),pts:P[r.pos-1]||0}))};
+      if(editId){const old=allRaces.find(r=>r.id===editId);await db.staff('races/'+editId,'set',{...data,createdAt:old?.createdAt||now2,by:old?.by||myId||''})}
+      else await db.doc('races/r'+uid()).set({...data,createdAt:now2,by:myId||''})}
+    const mode=draft.mode;draft=null;editId=null;editGp=null;show('historial');
+    if(wasEdit)toast(gp?'Gran Premio actualizado':'Carrera actualizada');else toast(gp?'¡Gran Premio guardado!':'¡Carrera guardada!',gp?'Otro GP':'Otra igual',()=>{copyLast(mode);show('nueva')})}
+  catch(e){b.disabled=false;wasEdit?adminFail(e):writeFail(e)}}
 function writeFail(e){if(e?.code==='permission-denied')toast('La base de datos ha rechazado el cambio');else if(e?.code==='resource-exhausted')toast('Se ha llegado al límite gratuito de hoy');else toast('No se pudo guardar. Prueba otra vez.')}
 
 document.addEventListener('click',async e=>{
@@ -575,14 +667,18 @@ document.addEventListener('click',async e=>{
   if(t.dataset.prof){profile(t.dataset.prof);$('#close')?.focus({preventScroll:true});return}
   if(t.id==='close'){$('#sheet').hidden=true;$('#sheet').dataset.id='';return}
   if(t.dataset.tog){const r=draft.rows[t.dataset.tog]??={};r.on=!r.on;if(r.on&&!r.v){const vs=mostUsed(vstats(races,t.dataset.tog));if(vs)r.v=vs.name}
-    if(r.on&&!r.pos){const used=new Set(Object.values(draft.rows).filter(x=>x.on&&x!==r).map(x=>x.pos));r.pos=PTS.findIndex((_,i)=>!used.has(i+1))+1||0}render();return}
+    if(r.on){r.on=false;if(draft.mode==='gp'){r.ps=r.ps||[];for(let k=0;k<draft.tracks.length;k++)if(!r.ps[k])r.ps[k]=nextFree(k)}else if(!r.pos)r.pos=nextFree(-1);r.on=true}render();return}
+  if(t.dataset.mode){if(draft.mode!==t.dataset.mode){const rows=draft.rows;draft.mode=t.dataset.mode;for(const r of Object.values(rows))if(r.on){r.on=false;if(draft.mode==='gp'){r.ps=r.ps||[];for(let k=0;k<draft.tracks.length;k++)if(!r.ps[k])r.ps[k]=nextFree(k)}else if(!r.pos)r.pos=nextFree(-1);r.on=true}}render();return}
+  if(t.id==='dWarm'){draft.warm=!draft.warm;render();return}
+  if(t.id==='medOk'){markMedSeen();render();return}
+  if(t.dataset.gview){histP='';show('historial');return}
   if(t.id==='copyLast'){copyLast();render();return}
   if(t.id==='save'){saveRace();return}
-  if(t.id==='cancel'){draft=null;editId=null;show('historial');return}
+  if(t.id==='cancel'){draft=null;editId=null;editGp=null;show('historial');return}
   if(t.id==='more'){histN+=30;render();return}
   if(t.id==='admIn'){askPin();return}
   if(t.id==='admOut'){setStaff('','');render();toast('Has salido del modo admin');return}
-  if((t.dataset.edit||t.dataset.del||t.id==='pDel'||t.id==='newComp'||t.dataset.cedit||t.dataset.cdel)&&!isStaff()){askPin();return}
+  if((t.dataset.edit||t.dataset.del||t.dataset.gedit||t.dataset.gdel||t.id==='pDel'||t.id==='newComp'||t.dataset.cedit||t.dataset.cdel)&&!isStaff()){askPin();return}
   if(t.id==='newComp'){compForm();return}
   if(t.dataset.cedit){compForm(t.dataset.cedit);return}
   if(t.dataset.cview){compSheet(t.dataset.cview);return}
@@ -590,15 +686,20 @@ document.addEventListener('click',async e=>{
   if(t.dataset.cp){$('#cfI')?.querySelectorAll('[data-cp]').forEach(b=>b.setAttribute('aria-pressed',b===t));compPreset(t.dataset.cp);return}
   if(t.dataset.ct){t.parentElement.querySelectorAll('[data-ct]').forEach(b=>b.setAttribute('aria-pressed',b===t));$('#cfN').hidden=t.dataset.ct!=='copa';return}
   if(t.id==='nSave'){const id=t.dataset.id,a=$('#nAlias').value.trim().slice(0,24),n=$('#nNota').value.trim().slice(0,120);if(a||n)notas[id]={alias:a,nota:n};else delete notas[id];saveNotas();render();toast('Guardado solo en este móvil');return}
-  if(t.dataset.edit){const r=races.find(x=>x.id===t.dataset.edit);if(!r)return;editId=r.id;draft={date:r.date,track:r.track||'',cc:r.cc||'150cc',comp:r.comp||'',rows:Object.fromEntries((r.results||[]).map(x=>[x.p,{on:true,pos:x.pos,v:x.v||''}]))};if(view==='nueva')render();else show('nueva');return}
-  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;const id=t.dataset.del,old=races.find(r=>r.id===id);try{await db.staff('races/'+id,'delete');if(old){const{id:_,...data}=old;toast('Carrera borrada','Deshacer',()=>db.doc('races/'+id).set(data).then(()=>toast('Carrera recuperada'),writeFail))}else toast('Carrera borrada')}catch(er){adminFail(er)}return}
+  if(t.dataset.gedit){const g=gpSort(allRaces.filter(r=>r.gp===t.dataset.gedit));if(!g.length)return;const r=g[0];editGp=r.gp;editId=null;
+    draft={mode:'gp',warm:!!r.warm,game:r.game||'mk8',date:r.date,cup:r.cup||'',track:'',tracks:g.map(x=>x.track||''),cc:r.cc||'150cc',comp:r.comp||'',rows:{}};
+    g.forEach((x,k)=>{for(const y of x.results||[]){const o=draft.rows[y.p]??={on:true,v:y.v||'',ps:Array(g.length).fill(0)};o.ps[k]=y.pos;if(!o.v&&y.v)o.v=y.v}});if(view==='nueva')render();else show('nueva');return}
+  if(t.dataset.gdel){const gid=t.dataset.gdel;if(armed!==gid){armed=gid;render();return}armed=null;const old=allRaces.filter(r=>r.gp===gid);
+    try{await db.staffMany(old.map(r=>['races/'+r.id,'delete']));toast('Gran Premio borrado','Deshacer',()=>db.batch(old.map(({id,...d})=>['races/'+id,d])).then(()=>toast('Gran Premio recuperado'),writeFail))}catch(er){adminFail(er)}return}
+  if(t.dataset.edit){const r=allRaces.find(x=>x.id===t.dataset.edit);if(!r)return;editId=r.id;editGp=null;draft={mode:'one',warm:!!r.warm,game:r.game||'mk8',date:r.date,track:r.track||'',cup:'',tracks:[],cc:r.cc||'150cc',comp:r.comp||'',rows:Object.fromEntries((r.results||[]).map(x=>[x.p,{on:true,pos:x.pos,v:x.v||''}]))};if(view==='nueva')render();else show('nueva');return}
+  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;const id=t.dataset.del,old=allRaces.find(r=>r.id===id);try{await db.staff('races/'+id,'delete');if(old){const{id:_,...data}=old;toast('Carrera borrada','Deshacer',()=>db.doc('races/'+id).set(data).then(()=>toast('Carrera recuperada'),writeFail))}else toast('Carrera borrada')}catch(er){adminFail(er)}return}
   if(t.dataset.c){t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.id==='reg'||t.id==='regG'){const n=$('#rName').value.trim();if(!n)return toast('Escribe tu nombre');const g=t.id==='regG';const c=$('#rCol [aria-pressed=true]')?.dataset.c||COLORS[0];t.disabled=true;try{const nid='p'+uid();await db.doc('players/'+nid).set({name:n.slice(0,24),color:okCol(c),role:g?'invitado':'corredor',createdAt:Date.now()});setMe(nid);render();toast(g?'¡A correr, '+n+'!':'¡Bienvenido a la copa!')}catch(er){t.disabled=false;writeFail(er)}return}
   if(t.dataset.claim){const p=players[t.dataset.claim];if(!p)return;setMe(p.id);render();toast('Hola, '+p.name);return}
   if(t.id==='invC'){const v=$('#invL').value;try{await navigator.clipboard.writeText(v);toast('Enlace copiado')}catch{$('#invL').select();toast('Selecciona y copia el enlace')}return}
-  if(t.id==='expJ'){dl('copachampinon-'+today()+'.json','application/json',JSON.stringify({exportado:new Date().toISOString(),players:Object.values(players),races},null,1));return}
-  if(t.id==='expC'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['fecha','circuito','cilindrada','puesto','piloto','vehiculo','puntos']];
-    for(const r of [...races].reverse())for(const x of [...(r.results||[])].sort((a,b)=>a.pos-b.pos))rows.push([r.date,r.track||'',r.cc||'',x.pos,pname(x.p),x.v||'',x.pts]);
+  if(t.id==='expJ'){dl('copachampinon-'+today()+'.json','application/json',JSON.stringify({exportado:new Date().toISOString(),players:Object.values(players),races:allRaces,comps,cfg},null,1));return}
+  if(t.id==='expC'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['fecha','gran_premio','carrera','circuito','cilindrada','tipo','puesto','piloto','vehiculo','puntos']];
+    for(const r of [...allRaces].reverse())for(const x of [...(r.results||[])].sort((a,b)=>a.pos-b.pos))rows.push([r.date,r.gp?(r.cup||'Gran Premio'):'',r.gpn||'',r.track||'',r.cc||'',r.warm?'calentamiento':'oficial',x.pos,pname(x.p),x.v||'',x.pts]);
     dl('copachampinon-carreras-'+today()+'.csv','text/csv','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'));return}
   if(t.id==='leave'){if(t.dataset.ok){try{localStorage.removeItem('copachampinon.liga')}catch{}location.reload()}else{t.dataset.ok=1;t.textContent='¿Seguro? Pulsa otra vez'}return}
   if(t.id==='notMe'){setMe(null);render();return}
@@ -614,9 +715,12 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='recY'){recYear=+t.value;render()}
   else if(t.id==='histP'){histP=t.value;histN=30;render()}
   else if(t.dataset.pos){draft.rows[t.dataset.pos].pos=+t.value||0;render()}
+  else if(t.dataset.gpos){const r=draft.rows[t.dataset.gpos];(r.ps??=[])[+t.dataset.k]=+t.value||0;render()}
+  else if(t.id==='dNr'){const n=+t.value;draft.tracks=Array.from({length:n},(_,k)=>draft.tracks[k]||'');for(const r of Object.values(draft.rows)){r.ps=(r.ps||[]).slice(0,n);if(r.on)for(let k=0;k<n;k++)if(!r.ps[k]){r.on=false;r.ps[k]=nextFree(k);r.on=true}}render()}
+  else if(t.id==='cfgGame'){if(!isAdmin())return;db.staff('cfg/liga','set',{game:t.value}).then(()=>toast('Juego cambiado a '+GAMES[t.value].n),adminFail)}
   else if(t.id==='dCc')draft.cc=t.value;else if(t.id==='dComp')draft.comp=t.value;else if(t.id==='dDate')draft.date=t.value});
 document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
-  if(t.id==='dTrack')draft.track=t.value;else if(t.dataset.veh)draft.rows[t.dataset.veh].v=t.value});
+  if(t.id==='dTrack')draft.track=t.value;else if(t.id==='dCup')draft.cup=t.value;else if(t.dataset.trk)draft.tracks[+t.dataset.trk]=t.value;else if(t.dataset.veh)draft.rows[t.dataset.veh].v=t.value});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
@@ -635,6 +739,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
         check:(k,pin)=>F.setDoc(ref(k+'/'+pin+'_check'),{t:F.serverTimestamp()}),
         staff:(p,op,d)=>{const b=F.writeBatch(fs);b.set(ref((staffRole==='admin'?'adm/':'co/')+staffPin+'_'+p.split('/').pop()),{t:F.serverTimestamp()});
           if(op==='delete')b.delete(ref(p));else if(op==='update')b.update(ref(p),d);else b.set(ref(p),d);return b.commit()},
+        staffMany:ops=>{const b=F.writeBatch(fs);for(const[p,op,d] of ops){b.set(ref((staffRole==='admin'?'adm/':'co/')+staffPin+'_'+p.split('/').pop()),{t:F.serverTimestamp()});if(op==='delete')b.delete(ref(p));else b.set(ref(p),d)}return b.commit()},
+        batch:list=>{const b=F.writeBatch(fs);for(const[p,d] of list)b.set(ref(p),d);return b.commit()},
         collection:c=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,'ligas',code,c),{includeMetadataChanges:true},n,e)})};
   }catch(e){loaded=true;loadErr='No se pudo cargar la base de datos.';render();return}
   loaded=true;
@@ -642,7 +748,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   const done=()=>{if(++got===2)clearTimeout(timer)};
   let fp=false,fr=false;
   db.collection('players').onSnapshot(s=>{players={};for(const d of s.docs){const x=d.data();if(x&&x.name)players[d.id]={...x,id:d.id,name:String(x.name)}}if(!s.metadata.fromCache&&!fp){fp=true;done()}loadErr='';safeRender()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar los pilotos.';render()});
-  db.collection('races').onSnapshot(s=>{races=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.date&&Array.isArray(r.results)).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0));if(!s.metadata.fromCache&&!fr){fr=true;done()}loadErr='';safeRender()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar las carreras.';render()});
+  db.collection('races').onSnapshot(s=>{allRaces=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.date&&Array.isArray(r.results)).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0)||(b.gpn||0)-(a.gpn||0));races=allRaces.filter(r=>!r.warm);if(!s.metadata.fromCache&&!fr){fr=true;done()}loadErr='';safeRender()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar las carreras.';render()});
+  db.collection('cfg').onSnapshot(s=>{const d=s.docs.find(d=>d.id==='liga');cfg={game:'mk8',...(d?d.data():{})};safeRender()},()=>{});
   db.collection('comps').onSnapshot(s=>{comps=s.docs.map(d=>({...d.data(),id:d.id})).filter(c=>c.name&&c.start&&c.end).sort((a,b)=>b.start.localeCompare(a.start));safeRender()},()=>{});
   render();
 })();
