@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CopaChampiñon</title>
+<meta name="theme-color" content="#e3342b">
+<meta name="description" content="La liga de karts de la pandilla: carreras, puntos, récords y vehículos.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Copa">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -26,7 +34,7 @@ h3{font-size:17px;margin:18px 0 8px}
 button,input,select{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{background:var(--red);color:#fff;position:relative;padding:18px max(5vw,16px) 30px}
+header{background:var(--red);color:#fff;position:relative;padding:calc(18px + env(safe-area-inset-top)) max(5vw,16px) 30px}
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-conic-gradient(#fff 0 25%,var(--asph) 0 50%) 0 0/12px 12px}
 .hd{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px}
 .hd svg{flex:none;width:46px;height:46px}
@@ -100,12 +108,21 @@ nav button.add svg{background:var(--red);border-radius:50%;padding:4px;width:30p
 .sheet{position:fixed;inset:0;background:rgba(10,10,16,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
 .sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(4vw,16px) calc(24px + env(safe-area-inset-bottom))}
-.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--asph);color:#fff;padding:10px 18px;border-radius:999px;z-index:20;font-weight:500;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:light-dark(#1c1c25,#f4f1ea);color:light-dark(#fff,#14141b);box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 18px;border-radius:999px;z-index:20;font-weight:500;max-width:90vw}
 .toast[hidden]{display:none}
 .sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .sw button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
 .sw button[aria-pressed=true]{border-color:var(--ink)}
 .scroll{overflow-x:auto}
+select.dup{border-color:var(--red);background:light-dark(#fff0ef,#3a1715)}
+.toast{display:flex;align-items:center;gap:14px;white-space:nowrap}
+.toast button{background:none;border:0;color:light-dark(#ffc53a,#c4231b);font-weight:800;padding:6px 4px;min-height:36px}
+.fig{position:relative;height:220px;margin:6px 0 4px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-bottom:8px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--ok)}
+.filt{display:flex;gap:8px;align-items:center;margin:-4px 0 12px}
+.filt select{width:auto;flex:1;max-width:280px}
 @media(prefers-reduced-motion:no-preference){.blk{animation:up .6s cubic-bezier(.2,.9,.3,1.2) both}.b2{animation-delay:.08s}.b3{animation-delay:.16s}@keyframes up{from{transform:scaleY(.2);transform-origin:bottom}}}
 </style>
 </head>
@@ -154,11 +171,14 @@ let view='tabla';
 const now=new Date();
 let per={kind:'all',year:now.getFullYear(),month:now.getMonth()+1};
 let recYear=now.getFullYear();
-let draft=null,editId=null,histN=30,armed=null;
+let draft=null,editId=null,histN=30,armed=null,histP='',pending=false;
 
-function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+function toast(t,act,fn){const e=$('#toast');e.textContent='';const sp=document.createElement('span');sp.textContent=t;e.append(sp);
+  if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}
+  e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,act?6000:2600)}
 const pname=id=>players[id]?.name||'Piloto borrado';
-const pcol=id=>players[id]?.color||'#888';
+const okCol=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#888888';
+const pcol=id=>okCol(players[id]?.color);
 const av=(id,big)=>`<span class="av${big?' big':''}" style="background:${esc(pcol(id))}">${esc(pname(id).trim().charAt(0).toUpperCase()||'?')}</span>`;
 const ME='copachampinon.yo';try{myId=localStorage.getItem(ME)}catch{}
 let LIGA='';
@@ -188,6 +208,21 @@ function perControls(){
   </div>`}
 const perLabel=()=>per.kind==='all'?'desde el principio':per.kind==='year'?'en '+per.year:'en '+MESES[per.month-1].toLowerCase()+' de '+per.year;
 
+function ranks(st){let r=0;return st.map((o,i)=>{const p=st[i-1];if(!p||p.pts!==o.pts||p.w!==o.w)r=i+1;return r})}
+function evo(rs,st){
+  const asc=[...rs].sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
+  const ids=st.slice(0,6).map(o=>o.id),acc=Object.fromEntries(ids.map(i=>[i,[0]]));
+  for(const r of asc){const got={};for(const x of r.results||[])got[x.p]=x.pts||0;for(const i of ids){const a=acc[i];a.push(a[a.length-1]+(got[i]||0))}}
+  return{ids,acc,n:asc.length}}
+let evoData=null;const ro=new ResizeObserver(()=>drawEvo());
+function drawEvo(){const f=$('#evo');if(!f||!evoData)return;const svg=f.querySelector('svg'),W=f.clientWidth,H=f.clientHeight,{ids,acc,n}=evoData;
+  const max=Math.max(1,...ids.map(i=>acc[i][n])),L=30,R=10,T=10,B=22,x=k=>L+(W-L-R)*k/n,y=v=>T+(H-T-B)*(1-v/max);
+  const ticks=[0,Math.round(max/2),max];
+  let g=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${v}</text>`).join('');
+  g+=`<text x="${W-R}" y="${H-4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${n} carreras</text>`;
+  for(const i of [...ids].reverse()){const pts=acc[i].map((v,k)=>x(k).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${esc(pcol(i))}" stroke-width="${i===ids[0]?3.5:2.2}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(n)}" cy="${y(acc[i][n])}" r="4" fill="${esc(pcol(i))}"/>`}
+  svg.innerHTML=g}
 function vTabla(){
   const rs=races.filter(r=>inPer(r,per)),st=standings(rs);
   let h=(!myPlayer()&&db)?`<div class="note row" style="justify-content:space-between"><span style="flex:1">¿Quién eres? Elige tu piloto o crea tu perfil.</span><button class="btn sm" data-v="pilotos">Entrar</button></div>`:'';h+=perControls();
@@ -195,17 +230,23 @@ function vTabla(){
   const t=[st[1],st[0],st[2]];
   h+=`<div class="pod">${t.map((o,i)=>{const cls=['b2','b1','b3'][i],n=[2,1,3][i];return o?`<div class="st">${av(o.id,n===1)}<div class="nm">${esc(pname(o.id))}</div><div class="pt">${o.pts} pts</div><div class="blk ${cls}">${n}</div></div>`:'<div></div>'}).join('')}</div>`;
   h+=`<p class="pv" style="text-align:center">${rs.length} carrera${rs.length===1?'':'s'} ${esc(perLabel())}</p><div class="list">`;
-  st.forEach((o,i)=>{const fav=mostUsed(vstats(rs,o.id));h+=`<button class="li" data-prof="${esc(o.id)}"><span class="pos">${i+1}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.w} vic · ${o.pod} podios · ${o.n} carr · media ${avg(o.ps,o.n)}º${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o.pts}<small>puntos</small></span></button>`});
-  return h+'</div>'}
+  const rk=ranks(st);evoData=rs.length>=2?evo(rs,st):null;
+  st.forEach((o,i)=>{const fav=mostUsed(vstats(rs,o.id));h+=`<button class="li" data-prof="${esc(o.id)}"><span class="pos">${rk[i]}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.w} vic · ${o.n} carr · media ${avg(o.ps,o.n)}º${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o.pts}<small>puntos</small></span></button>`});
+  h+='</div>';
+  if(evoData)h+=`<h3>Evolución de puntos</h3><div class="leg">${evoData.ids.map(i=>`<span><i class="dot" style="background:${esc(pcol(i))}"></i>${esc(pname(i))}</span>`).join('')}</div><div class="fig" id="evo" role="img" aria-label="Puntos acumulados carrera a carrera"><svg></svg></div>`;
+  return h}
 
 function vHist(){
   if(!races.length)return `<h2>Carreras</h2><div class="empty">Todavía no hay ninguna carrera apuntada.</div>`;
-  const rs=races.slice(0,histN);let h='<h2>Carreras</h2>',last='';
+  const ps=Object.values(players).sort((a,b)=>a.name.localeCompare(b.name,'es'));if(histP&&!players[histP])histP='';
+  const all=histP?races.filter(r=>(r.results||[]).some(x=>x.p===histP)):races;
+  const rs=all.slice(0,histN);let h=`<h2>Carreras</h2><div class="filt"><select id="histP" aria-label="Filtrar por piloto"><option value="">Todos los pilotos</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===histP?'selected':''}>${esc(p.name)}</option>`).join('')}</select><span class="pv">${all.length} carrera${all.length===1?'':'s'}</span></div>`,last='';
+  if(!rs.length)h+='<div class="empty">Ninguna carrera con este piloto.</div>';
   for(const r of rs){const[y,m]=ymd(r.date),k=y+'-'+m;if(k!==last){h+=`<h3>${MESES[m-1]} ${y}</h3>`;last=k}
     const res=[...(r.results||[])].sort((a,b)=>a.pos-b.pos);
     h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc(x.v||'')}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
     ${canWrite?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
-  if(races.length>histN)h+=`<button class="btn alt" id="more" style="width:100%">Ver más carreras</button>`;
+  if(all.length>histN)h+=`<button class="btn alt" id="more" style="width:100%">Ver más carreras</button>`;
   return h}
 
 function newDraft(){return{date:today(),track:'',cc:'150cc',rows:{}}}
@@ -223,10 +264,11 @@ function vNueva(){
   <datalist id="vl">${allV.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h3 style="margin:0">¿Quién ha corrido?</h3>${races.length&&!editId?'<button class="btn alt sm" id="copyLast">Igual que la última</button>':''}</div>`;
   if(!ps.length)h+=`<div class="note">Aún no hay pilotos. Ve a <button class="btn alt sm" data-v="pilotos">Pilotos</button> para crear tu perfil o añadir a tus amigos.</div>`;
+  const cnt={};for(const r of Object.values(draft.rows))if(r.on&&r.pos)cnt[r.pos]=(cnt[r.pos]||0)+1;
   for(const p of ps){const r=draft.rows[p.id]||{};h+=`<div class="ent${r.on?' on':''}"><div class="top"><button data-tog="${esc(p.id)}" aria-pressed="${!!r.on}"><span class="chk">${r.on?'✓':''}</span>${av(p.id)}<span>${esc(p.name)}</span></button>${r.on&&r.pos?`<span class="pv">+${PTS[r.pos-1]||0} pts</span>`:''}</div>
-    ${r.on?`<div class="fl"><label class="f">Puesto<select data-pos="${esc(p.id)}"><option value="">–</option>${PTS.map((_,i)=>`<option value="${i+1}" ${r.pos===i+1?'selected':''}>${i+1}º</option>`).join('')}</select></label>
+    ${r.on?`<div class="fl"><label class="f">Puesto<select data-pos="${esc(p.id)}" class="${cnt[r.pos]>1?'dup':''}"><option value="">–</option>${PTS.map((_,i)=>`<option value="${i+1}" ${r.pos===i+1?'selected':''}>${i+1}º</option>`).join('')}</select></label>
     <label class="f">Vehículo<input type="text" list="vl" data-veh="${esc(p.id)}" value="${esc(r.v||'')}" placeholder="Kart, moto…" autocomplete="off"></label></div>`:''}</div>`}
-  h+=`<p class="pv">Puntos por puesto: ${PTS.map((p,i)=>(i+1)+'º '+p).join(' · ')}</p>
+  h+=`<p class="pv" style="white-space:normal">Puntos por puesto: ${PTS.map((p,i)=>(i+1)+'º '+p).join(' · ')}</p>
   <div id="dErr"></div><div class="row" style="margin-top:10px"><button class="btn" id="save" style="flex:1">${editId?'Guardar cambios':'Guardar carrera'}</button>${editId?'<button class="btn alt" id="cancel">Cancelar</button>':''}</div>`;
   return h}
 
@@ -281,6 +323,9 @@ function profile(id){
   <div class="kpi"><div class="k">Con el que mejor corre</div><div class="v">${bv?esc(bv.name):'–'}</div><div class="d">${bv?avg(bv.pts,bv.n)+' pts de media · '+avg(bv.ps,bv.n)+'º':''}</div></div></div>`;
   if(yrs.length)h+=`<h3>Por años</h3><table><thead><tr><th>Año</th><th class="n">Puesto</th><th class="n">Pts</th><th class="n">Carr.</th></tr></thead><tbody>${yrs.map(r=>`<tr><td>${r.y}</td><td class="n">${r.rank}º</td><td class="n">${r.pts}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>`;
   if(vs.length)h+=`<h3>Sus vehículos</h3>`+vTable(vs);
+  const hh={};for(const r of rs){const me2=r.results.find(x=>x.p===id);for(const x of r.results){if(x.p===id)continue;const o2=hh[x.p]??={n:0,a:0};o2.n++;if(me2.pos<x.pos)o2.a++}}
+  const hl=Object.entries(hh).sort((a,b)=>b[1].n-a[1].n);
+  if(hl.length)h+=`<h3>Cara a cara</h3><div class="scroll"><table><thead><tr><th>Rival</th><th class="n">Juntos</th><th class="n">Por delante</th><th></th></tr></thead><tbody>${hl.map(([r,o2])=>`<tr><td><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(r))}"></span>${esc(pname(r))}</span></td><td class="n">${o2.n}</td><td class="n">${o2.a} (${Math.round(100*o2.a/o2.n)}%)</td><td style="width:30%"><div class="bar"><i style="width:${Math.round(100*o2.a/o2.n)}%"></i></div></td></tr>`).join('')}</tbody></table></div>`;
   if(rs.length)h+=`<h3>Últimas carreras</h3><div class="list">${rs.slice(0,10).map(r=>{const x=r.results.find(x=>x.p===id);return `<div class="li"><span class="pos">${x.pos}º</span><span class="mid"><div class="t">${esc(r.track||'Carrera')}</div><div class="s">${fmtDate(r.date)}${x.v?' · '+esc(x.v):''}</div></span><span class="big">+${x.pts}</span></div>`}).join('')}</div>`;
   const mine=me&&me.id===id;
   if(canWrite)h+=`<h3>Editar perfil</h3><div class="grid2"><label class="f">Nombre<input type="text" id="pName" maxlength="24" value="${esc(p.name)}"></label><div><span class="f" style="font-size:14px;color:var(--mute)">Color</span><div class="sw" id="pCol">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-pressed="${c===p.color}" aria-label="Color"></button>`).join('')}</div></div></div><div class="row" style="margin-top:10px"><button class="btn" id="pSave" data-id="${esc(id)}">Guardar</button>${!rs.length?`<button class="btn alt" id="pDel" data-id="${esc(id)}">Eliminar piloto</button>`:''}</div>`;
@@ -293,13 +338,18 @@ function render(){
   if(!db&&loaded===false&&!loadErr){$('#app').innerHTML='<p class="empty">Cargando la parrilla…</p>';return}
   if(!db){$('#app').innerHTML=h+'<div class="note err">No se puede conectar con la base de datos. Revisa tu conexión y vuelve a abrir la app.</div>';return}
   h+={tabla:vTabla,historial:vHist,nueva:vNueva,records:vRecords,pilotos:vPilotos}[view]();
-  $('#app').innerHTML=h;
+  $('#app').innerHTML=h;pending=false;
+  ro.disconnect();const f=$('#evo');if(f){ro.observe(f);drawEvo()}
   if(!$('#sheet').hidden&&$('#sheet').dataset.id)profile($('#sheet').dataset.id)}
+const typing=()=>{const a=document.activeElement;return !!(a&&a.matches('input,select,textarea')&&a.closest('#app,#sheet'))};
+function safeRender(){if(typing()){pending=true;return}render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing())render()},0));
 
 function go(){const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view)show(v)}
 function show(v){view=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch{}if(!$('#sheet').hidden){$('#sheet').hidden=true;$('#sheet').dataset.id=''}render();scrollTo(0,0)}
 addEventListener('hashchange',go);
 
+function copyLast(){const l=races[0];draft=draft||newDraft();draft.rows={};if(l)for(const x of l.results||[])if(players[x.p])draft.rows[x.p]={on:true,v:x.v||''};draft.track='';draft.cc=l?.cc||draft.cc}
 async function saveRace(){
   const err=m=>{$('#dErr').innerHTML=`<div class="note err">${esc(m)}</div>`};
   const res=Object.entries(draft.rows).filter(([id,r])=>r.on&&players[id]);
@@ -310,7 +360,7 @@ async function saveRace(){
   const b=$('#save');b.disabled=true;
   try{if(editId){const old=races.find(r=>r.id===editId);await db.doc('races/'+editId).set({...data,createdAt:old?.createdAt||Date.now(),by:old?.by||myId||''})}
     else await db.doc('races/r'+uid()).set({...data,createdAt:Date.now(),by:myId||''});
-    toast(editId?'Carrera actualizada':'¡Carrera guardada!');draft=null;editId=null;show('historial')}
+    const wasEdit=!!editId;draft=null;editId=null;show('historial');if(wasEdit)toast('Carrera actualizada');else toast('¡Carrera guardada!','Otra igual',()=>{copyLast();show('nueva')})}
   catch(e){b.disabled=false;writeFail(e)}}
 function writeFail(e){if(e?.code==='permission-denied')toast('La base de datos ha rechazado el cambio');else if(e?.code==='resource-exhausted')toast('Se ha llegado al límite gratuito de hoy');else toast('No se pudo guardar. Prueba otra vez.')}
 
@@ -320,20 +370,21 @@ document.addEventListener('click',async e=>{
   if(t.dataset.per){per.kind=t.dataset.per;render();return}
   if(t.dataset.prof){profile(t.dataset.prof);return}
   if(t.id==='close'){$('#sheet').hidden=true;$('#sheet').dataset.id='';return}
-  if(t.dataset.tog){const r=draft.rows[t.dataset.tog]??={};r.on=!r.on;if(r.on&&!r.v){const vs=mostUsed(vstats(races,t.dataset.tog));if(vs)r.v=vs.name}render();return}
-  if(t.id==='copyLast'){const l=races[0];draft.rows={};for(const x of l.results||[])draft.rows[x.p]={on:true,v:x.v||''};draft.track='';render();return}
+  if(t.dataset.tog){const r=draft.rows[t.dataset.tog]??={};r.on=!r.on;if(r.on&&!r.v){const vs=mostUsed(vstats(races,t.dataset.tog));if(vs)r.v=vs.name}
+    if(r.on&&!r.pos){const used=new Set(Object.values(draft.rows).filter(x=>x.on&&x!==r).map(x=>x.pos));r.pos=PTS.findIndex((_,i)=>!used.has(i+1))+1||0}render();return}
+  if(t.id==='copyLast'){copyLast();render();return}
   if(t.id==='save'){saveRace();return}
   if(t.id==='cancel'){draft=null;editId=null;show('historial');return}
   if(t.id==='more'){histN+=30;render();return}
   if(t.dataset.edit){const r=races.find(x=>x.id===t.dataset.edit);if(!r)return;editId=r.id;draft={date:r.date,track:r.track||'',cc:r.cc||'150cc',rows:Object.fromEntries((r.results||[]).map(x=>[x.p,{on:true,pos:x.pos,v:x.v||''}]))};if(view==='nueva')render();else show('nueva');return}
-  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;try{await db.doc('races/'+t.dataset.del).delete();toast('Carrera borrada')}catch(er){writeFail(er)}return}
+  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;const id=t.dataset.del,old=races.find(r=>r.id===id);try{await db.doc('races/'+id).delete();if(old){const{id:_,...data}=old;toast('Carrera borrada','Deshacer',()=>db.doc('races/'+id).set(data).then(()=>toast('Carrera recuperada'),writeFail))}else toast('Carrera borrada')}catch(er){writeFail(er)}return}
   if(t.dataset.c){t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.id==='reg'){const n=$('#rName').value.trim();if(!n)return toast('Escribe tu apodo');const c=$('#rCol [aria-pressed=true]')?.dataset.c||COLORS[0];t.disabled=true;try{const nid='p'+uid();await db.doc('players/'+nid).set({name:n.slice(0,24),color:c,createdAt:Date.now()});setMe(nid);render();toast('¡Bienvenido a la copa!')}catch(er){t.disabled=false;writeFail(er)}return}
   if(t.dataset.claim){const p=players[t.dataset.claim];if(!p)return;setMe(p.id);render();toast('Hola, '+p.name);return}
   if(t.id==='invC'){const v=$('#invL').value;try{await navigator.clipboard.writeText(v);toast('Enlace copiado')}catch{$('#invL').select();toast('Selecciona y copia el enlace')}return}
   if(t.id==='notMe'){setMe(null);render();return}
   if(t.id==='addG'){const n=$('#gName').value.trim();if(!n)return toast('Escribe un nombre');const used=new Set(Object.values(players).map(p=>p.color));const c=COLORS.find(c=>!used.has(c))||COLORS[Object.keys(players).length%COLORS.length];t.disabled=true;try{await db.doc('players/p'+uid()).set({name:n.slice(0,24),color:c,createdAt:Date.now()});toast(n+' añadido')}catch(er){writeFail(er)}t.disabled=false;return}
-  if(t.id==='pSave'){const n=$('#pName').value.trim();if(!n)return;const c=$('#pCol [aria-pressed=true]')?.dataset.c;try{await db.doc('players/'+t.dataset.id).update({name:n.slice(0,24),color:c||players[t.dataset.id].color});toast('Perfil guardado')}catch(er){writeFail(er)}return}
+  if(t.id==='pSave'){const n=$('#pName').value.trim();if(!n)return;const c=okCol($('#pCol [aria-pressed=true]')?.dataset.c||players[t.dataset.id].color);try{await db.doc('players/'+t.dataset.id).update({name:n.slice(0,24),color:c});toast('Perfil guardado')}catch(er){writeFail(er)}return}
   if(t.id==='pDel'){try{await db.doc('players/'+t.dataset.id).delete();$('#sheet').hidden=true;$('#sheet').dataset.id='';toast('Piloto eliminado')}catch(er){writeFail(er)}return}
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){e.target.hidden=true;e.target.dataset.id=''}});
@@ -341,6 +392,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='perY'){per.year=+t.value;render()}else if(t.id==='perM'){per.month=+t.value;render()}
   else if(t.id==='recY'){recYear=+t.value;render()}
+  else if(t.id==='histP'){histP=t.value;histN=30;render()}
   else if(t.dataset.pos){draft.rows[t.dataset.pos].pos=+t.value||0;render()}
   else if(t.id==='dCc')draft.cc=t.value;else if(t.id==='dDate')draft.date=t.value});
 document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
@@ -351,7 +403,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
   if(!FIREBASE_CONFIG){loaded=true;loadErr='Falta conectar la base de datos (FIREBASE_CONFIG).';render();return}
   try{
     const A=await import(FB+'firebase-app.js'),F=await import(FB+'firebase-firestore.js');
-    const fs=F.initializeFirestore(A.initializeApp(FIREBASE_CONFIG),{localCache:F.persistentLocalCache()});
+    const fs=F.initializeFirestore(A.initializeApp(FIREBASE_CONFIG),{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
     const KEY='copachampinon.liga';let code=null;try{code=localStorage.getItem(KEY)}catch{}
     const hm=location.hash.match(/^#liga-([A-Za-z0-9_-]{4,40})$/);if(hm){code=hm[1];try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
     const ok=async c=>{try{await F.getDocsFromServer(F.query(F.collection(fs,'ligas',c,'players'),F.limit(1)));return true}catch(e){return e?.code==='unavailable'}};
@@ -365,8 +417,8 @@ document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
   let got=0;const timer=setTimeout(()=>{if(got<2){loadErr='Los datos tardan en llegar. Comprueba tu conexión.';render()}},10000);
   const done=()=>{if(++got===2)clearTimeout(timer)};
   let fp=false,fr=false;
-  db.collection('players').onSnapshot(s=>{players={};for(const d of s.docs){const x=d.data();if(x&&x.name)players[d.id]={...x,id:d.id,name:String(x.name)}}if(!s.metadata.fromCache&&!fp){fp=true;done()}loadErr='';if(view!=='nueva'||!document.activeElement?.matches('input,select'))render()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar los pilotos.';render()});
-  db.collection('races').onSnapshot(s=>{races=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.date&&Array.isArray(r.results)).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0));if(!s.metadata.fromCache&&!fr){fr=true;done()}loadErr='';if(view!=='nueva'||!document.activeElement?.matches('input,select'))render()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar las carreras.';render()});
+  db.collection('players').onSnapshot(s=>{players={};for(const d of s.docs){const x=d.data();if(x&&x.name)players[d.id]={...x,id:d.id,name:String(x.name)}}if(!s.metadata.fromCache&&!fp){fp=true;done()}loadErr='';safeRender()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar los pilotos.';render()});
+  db.collection('races').onSnapshot(s=>{races=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.date&&Array.isArray(r.results)).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0));if(!s.metadata.fromCache&&!fr){fr=true;done()}loadErr='';safeRender()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar las carreras.';render()});
   render();
 })();
 }
