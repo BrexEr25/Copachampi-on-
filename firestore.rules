@@ -1,14 +1,10 @@
 rules_version = '2';
-// Plantilla. Antes de publicarla en Firebase cambia:
-//   CODIGO_DE_LA_LIGA -> el código de la liga
-//   PIN_ADMIN         -> el PIN de admin
-// No subas los valores reales a GitHub.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function liga(l) { return l == 'CODIGO_DE_LA_LIGA'; }
-    // Una operación de admin escribe, en el mismo lote, ligas/{l}/adm/PIN_ADMIN_{id}.
+    function liga(l) { return l == 'seta-qxf8zo4l'; }
+    // Una operación de admin escribe, en el mismo lote, ligas/{l}/adm/283024_{id}.
     function admin(l, id) {
-      return existsAfter(/databases/$(database)/documents/ligas/$(l)/adm/$('PIN_ADMIN_' + id));
+      return existsAfter(/databases/$(database)/documents/ligas/$(l)/adm/$('283024_' + id));
     }
     function okPlayer() {
       return request.resource.data.name is string
@@ -24,7 +20,7 @@ service cloud.firestore {
     }
     match /ligas/{l}/adm/{tok} {
       allow read, delete: if false;
-      allow create, update: if liga(l) && tok.matches('PIN_ADMIN_[A-Za-z0-9]+')
+      allow create, update: if liga(l) && tok.matches('283024_[A-Za-z0-9]+')
         && request.resource.data.keys().hasOnly(['t']);
     }
     match /ligas/{l}/players/{id} {
