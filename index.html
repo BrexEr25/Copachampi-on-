@@ -161,6 +161,12 @@ const pname=id=>players[id]?.name||'Piloto borrado';
 const pcol=id=>players[id]?.color||'#888';
 const av=(id,big)=>`<span class="av${big?' big':''}" style="background:${esc(pcol(id))}">${esc(pname(id).trim().charAt(0).toUpperCase()||'?')}</span>`;
 const ME='copachampinon.yo';try{myId=localStorage.getItem(ME)}catch{}
+let LIGA='';
+function askCode(bad){$('#nav').hidden=true;return new Promise(res=>{
+  $('#app').innerHTML=`<h2>Entrar en la liga</h2><p>Escribe el código de la liga. Te lo tiene que dar quien te invitó, y solo lo pedimos una vez en este móvil.</p>
+  <form id="codeF" class="row"><input type="text" id="codeI" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código" style="flex:1;width:auto"><button class="btn">Entrar</button></form>
+  ${bad?'<div class="note err">Ese código no es válido. Revísalo, que distingue mayúsculas y minúsculas.</div>':''}`;
+  $('#codeF').addEventListener('submit',e=>{e.preventDefault();const v=$('#codeI').value.trim();if(v){$('#app').innerHTML='<p class="empty">Comprobando…</p>';res(v)}});$('#codeI').focus()})}
 const setMe=id=>{myId=id;try{id?localStorage.setItem(ME,id):localStorage.removeItem(ME)}catch{}};
 const myPlayer=()=>myId&&players[myId]||null;
 
@@ -260,6 +266,7 @@ function vPilotos(){
   const ps=Object.values(players).sort((a,b)=>(by[b.id]?.pts||0)-(by[a.id]?.pts||0)||a.name.localeCompare(b.name,'es'));
   if(!ps.length)h+='<div class="empty">Todavía no hay pilotos.</div>';
   h+='<div class="list">'+ps.map(p=>{const o=by[p.id],fav=mostUsed(vstats(races,p.id));return `<button class="li" data-prof="${esc(p.id)}">${av(p.id)}<span class="mid"><div class="t">${esc(p.name)}${me&&me.id===p.id?' (tú)':''}</div><div class="s">${o?`${o.rank}º general · ${o.w} vic · ${o.n} carr`:'Sin carreras'}${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o?o.pts:0}<small>puntos</small></span></button>`}).join('')+'</div>';
+  h+=`<h3>Invitar a la liga</h3><p class="pv" style="white-space:normal">Este enlace ya lleva el código: quien lo abra entra directamente.</p><div class="row"><input type="text" readonly id="invL" value="${esc(location.origin+location.pathname+'#liga-'+LIGA)}" style="flex:1;width:auto;font-size:14px"><button class="btn alt" id="invC">Copiar</button></div>`;
   if(canWrite)h+=`<h3>Añadir a otro amigo</h3><p class="pv" style="white-space:normal">Para apuntar sus carreras aunque todavía no haya abierto la app.</p><div class="row"><input type="text" id="gName" maxlength="24" placeholder="Nombre" style="flex:1;width:auto"><button class="btn" id="addG">Añadir</button></div>`;
   return h}
 
@@ -323,6 +330,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.c){t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.id==='reg'){const n=$('#rName').value.trim();if(!n)return toast('Escribe tu apodo');const c=$('#rCol [aria-pressed=true]')?.dataset.c||COLORS[0];t.disabled=true;try{const nid='p'+uid();await db.doc('players/'+nid).set({name:n.slice(0,24),color:c,createdAt:Date.now()});setMe(nid);render();toast('¡Bienvenido a la copa!')}catch(er){t.disabled=false;writeFail(er)}return}
   if(t.dataset.claim){const p=players[t.dataset.claim];if(!p)return;setMe(p.id);render();toast('Hola, '+p.name);return}
+  if(t.id==='invC'){const v=$('#invL').value;try{await navigator.clipboard.writeText(v);toast('Enlace copiado')}catch{$('#invL').select();toast('Selecciona y copia el enlace')}return}
   if(t.id==='notMe'){setMe(null);render();return}
   if(t.id==='addG'){const n=$('#gName').value.trim();if(!n)return toast('Escribe un nombre');const used=new Set(Object.values(players).map(p=>p.color));const c=COLORS.find(c=>!used.has(c))||COLORS[Object.keys(players).length%COLORS.length];t.disabled=true;try{await db.doc('players/p'+uid()).set({name:n.slice(0,24),color:c,createdAt:Date.now()});toast(n+' añadido')}catch(er){writeFail(er)}t.disabled=false;return}
   if(t.id==='pSave'){const n=$('#pName').value.trim();if(!n)return;const c=$('#pCol [aria-pressed=true]')?.dataset.c;try{await db.doc('players/'+t.dataset.id).update({name:n.slice(0,24),color:c||players[t.dataset.id].color});toast('Perfil guardado')}catch(er){writeFail(er)}return}
@@ -344,9 +352,14 @@ document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
   try{
     const A=await import(FB+'firebase-app.js'),F=await import(FB+'firebase-firestore.js');
     const fs=F.initializeFirestore(A.initializeApp(FIREBASE_CONFIG),{localCache:F.persistentLocalCache()});
-    const ref=p=>F.doc(fs,...p.split('/'));
+    const KEY='copachampinon.liga';let code=null;try{code=localStorage.getItem(KEY)}catch{}
+    const hm=location.hash.match(/^#liga-([A-Za-z0-9_-]{4,40})$/);if(hm){code=hm[1];try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
+    const ok=async c=>{try{await F.getDocsFromServer(F.query(F.collection(fs,'ligas',c,'players'),F.limit(1)));return true}catch(e){return e?.code==='unavailable'}};
+    let bad=false;while(!(code&&/^[A-Za-z0-9_-]{4,40}$/.test(code)&&await ok(code))){if(code)bad=true;code=await askCode(bad)}
+    try{localStorage.setItem(KEY,code)}catch{}LIGA=code;$('#nav').hidden=false;
+    const ref=p=>F.doc(fs,'ligas',code,...p.split('/'));
     db={doc:p=>({set:d=>F.setDoc(ref(p),d),update:d=>F.updateDoc(ref(p),d),delete:()=>F.deleteDoc(ref(p))}),
-        collection:c=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,c),{includeMetadataChanges:true},n,e)})};
+        collection:c=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,'ligas',code,c),{includeMetadataChanges:true},n,e)})};
   }catch(e){loaded=true;loadErr='No se pudo cargar la base de datos.';render();return}
   loaded=true;
   let got=0;const timer=setTimeout(()=>{if(got<2){loadErr='Los datos tardan en llegar. Comprueba tu conexión.';render()}},10000);

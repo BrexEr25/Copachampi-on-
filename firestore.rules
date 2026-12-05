@@ -1,18 +1,20 @@
 rules_version = '2';
+// Cambia CODIGO_DE_LA_LIGA por vuestro código antes de publicar estas reglas en Firebase.
+// No subas el código real a GitHub: este archivo es solo la plantilla.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /players/{id} {
-      allow read: if true;
-      allow delete: if true;
-      allow create, update: if request.resource.data.name is string
+    match /ligas/{liga}/players/{id} {
+      allow read, delete: if liga == 'CODIGO_DE_LA_LIGA';
+      allow create, update: if liga == 'CODIGO_DE_LA_LIGA'
+        && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 24
         && request.resource.data.keys().hasOnly(['name', 'color', 'createdAt']);
     }
-    match /races/{id} {
-      allow read: if true;
-      allow delete: if true;
-      allow create, update: if request.resource.data.date is string
+    match /ligas/{liga}/races/{id} {
+      allow read, delete: if liga == 'CODIGO_DE_LA_LIGA';
+      allow create, update: if liga == 'CODIGO_DE_LA_LIGA'
+        && request.resource.data.date is string
         && request.resource.data.results is list
         && request.resource.data.results.size() <= 12
         && request.resource.data.keys().hasOnly(['date', 'track', 'cc', 'results', 'updatedAt', 'createdAt', 'by']);
