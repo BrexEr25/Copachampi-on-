@@ -123,6 +123,11 @@ select.dup{border-color:var(--red);background:light-dark(#fff0ef,#3a1715)}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--ok)}
 .filt{display:flex;gap:8px;align-items:center;margin:-4px 0 12px}
 .filt select{width:auto;flex:1;max-width:280px}
+.form{display:inline-flex;gap:3px;vertical-align:-3px;margin-left:6px}
+.form b{width:17px;height:17px;border-radius:5px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:var(--line);color:var(--ink)}
+.form b.p1{background:var(--gold);color:#1c1c25}.form b.p2{background:var(--silver);color:#1c1c25}.form b.p3{background:var(--bronze);color:#1c1c25}
+.day{background:light-dark(#fff7d6,#2a2616);border-radius:12px;padding:8px 12px;margin:0 0 8px;font-size:14px}
+.day b{font-weight:700}
 @media(prefers-reduced-motion:no-preference){.blk{animation:up .6s cubic-bezier(.2,.9,.3,1.2) both}.b2{animation-delay:.08s}.b3{animation-delay:.16s}@keyframes up{from{transform:scaleY(.2);transform-origin:bottom}}}
 </style>
 </head>
@@ -208,6 +213,8 @@ function perControls(){
   </div>`}
 const perLabel=()=>per.kind==='all'?'desde el principio':per.kind==='year'?'en '+per.year:'en '+MESES[per.month-1].toLowerCase()+' de '+per.year;
 
+function form(rs,id){const l=[];for(const r of rs){const x=(r.results||[]).find(x=>x.p===id);if(x){l.push(x.pos);if(l.length===5)break}}
+  return l.length?`<span class="form" aria-label="Últimos puestos: ${l.join(', ')}">${l.map(p=>`<b class="p${p}">${p}</b>`).join('')}</span>`:''}
 function ranks(st){let r=0;return st.map((o,i)=>{const p=st[i-1];if(!p||p.pts!==o.pts||p.w!==o.w)r=i+1;return r})}
 function evo(rs,st){
   const asc=[...rs].sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
@@ -231,7 +238,7 @@ function vTabla(){
   h+=`<div class="pod">${t.map((o,i)=>{const cls=['b2','b1','b3'][i],n=[2,1,3][i];return o?`<div class="st">${av(o.id,n===1)}<div class="nm">${esc(pname(o.id))}</div><div class="pt">${o.pts} pts</div><div class="blk ${cls}">${n}</div></div>`:'<div></div>'}).join('')}</div>`;
   h+=`<p class="pv" style="text-align:center">${rs.length} carrera${rs.length===1?'':'s'} ${esc(perLabel())}</p><div class="list">`;
   const rk=ranks(st);evoData=rs.length>=2?evo(rs,st):null;
-  st.forEach((o,i)=>{const fav=mostUsed(vstats(rs,o.id));h+=`<button class="li" data-prof="${esc(o.id)}"><span class="pos">${rk[i]}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.w} vic · ${o.n} carr · media ${avg(o.ps,o.n)}º${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o.pts}<small>puntos</small></span></button>`});
+  st.forEach((o,i)=>{h+=`<button class="li" data-prof="${esc(o.id)}"><span class="pos">${rk[i]}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.w} vic · ${o.n} carr${form(rs,o.id)}</div></span><span class="big">${o.pts}<small>puntos</small></span></button>`});
   h+='</div>';
   if(evoData)h+=`<h3>Evolución de puntos</h3><div class="leg">${evoData.ids.map(i=>`<span><i class="dot" style="background:${esc(pcol(i))}"></i>${esc(pname(i))}</span>`).join('')}</div><div class="fig" id="evo" role="img" aria-label="Puntos acumulados carrera a carrera"><svg></svg></div>`;
   return h}
@@ -242,7 +249,9 @@ function vHist(){
   const all=histP?races.filter(r=>(r.results||[]).some(x=>x.p===histP)):races;
   const rs=all.slice(0,histN);let h=`<h2>Carreras</h2><div class="filt"><select id="histP" aria-label="Filtrar por piloto"><option value="">Todos los pilotos</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===histP?'selected':''}>${esc(p.name)}</option>`).join('')}</select><span class="pv">${all.length} carrera${all.length===1?'':'s'}</span></div>`,last='';
   if(!rs.length)h+='<div class="empty">Ninguna carrera con este piloto.</div>';
+  let lastD='';
   for(const r of rs){const[y,m]=ymd(r.date),k=y+'-'+m;if(k!==last){h+=`<h3>${MESES[m-1]} ${y}</h3>`;last=k}
+    if(r.date!==lastD){lastD=r.date;const dr=races.filter(x=>x.date===r.date);if(dr.length>1){const ds=standings(dr).slice(0,3);h+=`<div class="day">Jornada del ${fmtDate(r.date)} · ${dr.length} carreras: ${ds.map((o,i)=>`<b>${esc(pname(o.id))}</b> ${o.pts}`).join(' · ')}</div>`}}
     const res=[...(r.results||[])].sort((a,b)=>a.pos-b.pos);
     h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc(x.v||'')}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
     ${canWrite?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
@@ -253,7 +262,8 @@ function newDraft(){return{date:today(),track:'',cc:'150cc',rows:{}}}
 function vNueva(){
   if(!canWrite)return `<h2>Nueva carrera</h2><div class="note err">Solo puedes ver los datos. Pide a quien creó la app que te invite como Editor para poder apuntar carreras.</div>`;
   if(!draft)draft=newDraft();
-  const ps=Object.values(players).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const seen={};races.forEach((r,i)=>(r.results||[]).forEach(x=>{if(!(x.p in seen))seen[x.p]=i}));
+  const ps=Object.values(players).sort((a,b)=>(seen[a.id]??1e9)-(seen[b.id]??1e9)||a.name.localeCompare(b.name,'es'));
   const tracks=[...new Set(races.map(r=>(r.track||'').trim()).filter(Boolean))];
   const allV=[...new Map(races.flatMap(r=>(r.results||[]).map(x=>[vkey(x.v),(x.v||'').trim()])).filter(a=>a[0])).values()];
   let h=`<h2>${editId?'Editar carrera':'Nueva carrera'}</h2>
@@ -276,7 +286,8 @@ function vRecords(){
   const ys=years();let h=`<h2>Récords</h2><div class="seg"><label class="f" style="display:flex;align-items:center;gap:8px;margin:0">Año <select id="recY" style="width:auto">${ys.map(y=>`<option ${y===recYear?'selected':''}>${y}</option>`).join('')}</select></label></div>`;
   const ry=races.filter(r=>ymd(r.date)[0]===recYear);
   h+=`<h3>Campeones de cada mes · ${recYear}</h3><div class="scroll"><table><thead><tr><th>Mes</th><th>Campeón</th><th class="n">Pts</th><th class="n">Carr.</th></tr></thead><tbody>`;
-  for(let m=1;m<=12;m++){const rs=ry.filter(r=>ymd(r.date)[1]===m),w=standings(rs)[0];h+=`<tr><td>${MESES[m-1]}</td><td>${w?`<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(w.id))}"></span>${esc(pname(w.id))}</span>`:'<span class="pv">–</span>'}</td><td class="n">${w?w.pts:''}</td><td class="n">${rs.length||''}</td></tr>`}
+  if(!ry.length)h+=`<tr><td colspan="4" class="pv">Todavía no hay carreras en ${recYear}.</td></tr>`;
+  for(let m=12;m>=1;m--){const rs=ry.filter(r=>ymd(r.date)[1]===m),w=standings(rs)[0];if(!rs.length)continue;h+=`<tr><td>${MESES[m-1]}</td><td>${w?`<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(w.id))}"></span>${esc(pname(w.id))}</span>`:'<span class="pv">–</span>'}</td><td class="n">${w?w.pts:''}</td><td class="n">${rs.length||''}</td></tr>`}
   h+=`</tbody></table></div><h3>Campeones de cada año</h3><div class="list">`;
   for(const y of ys){const w=standings(races.filter(r=>ymd(r.date)[0]===y))[0];if(w)h+=`<button class="li" data-prof="${esc(w.id)}"><span class="pos" style="width:auto">${y}</span>${av(w.id)}<span class="mid"><div class="t">${esc(pname(w.id))}</div><div class="s">${w.w} victorias · ${w.n} carreras</div></span><span class="big">${w.pts}<small>puntos</small></span></button>`}
   h+='</div>';
@@ -292,7 +303,10 @@ function vRecords(){
     <div class="kpi"><div class="k">Más carreras</div><div class="v">${mn.n}</div><div class="d">${esc(pname(mn.id))}</div></div>
     ${mu?`<div class="kpi"><div class="k">Vehículo más usado</div><div class="v">${esc(mu.name)}</div><div class="d">${mu.n} carreras</div></div>`:''}
     ${mv&&mv.w?`<div class="kpi"><div class="k">Vehículo más ganador</div><div class="v">${esc(mv.name)}</div><div class="d">${mv.w} victorias</div></div>`:''}</div>`;
-    if(vs.length)h+=`<h3>Vehículos del grupo</h3>`+vTable(vs)}
+    if(vs.length)h+=`<h3>Vehículos del grupo</h3>`+vTable(vs);
+    const tk={};for(const r of races){const k=vkey(r.track);if(!k)continue;(tk[k]??={name:r.track.trim(),rs:[]}).rs.push(r)}
+    const tl=Object.values(tk).sort((a,b)=>b.rs.length-a.rs.length);
+    if(tl.length)h+=`<h3>Reyes de cada circuito</h3><div class="scroll"><table><thead><tr><th>Circuito</th><th class="n">Carr.</th><th>Rey</th><th class="n">Vic.</th></tr></thead><tbody>${tl.map(t=>{const k=standings(t.rs).sort((a,b)=>b.w-a.w||b.pts-a.pts)[0];return `<tr><td>${esc(t.name)}</td><td class="n">${t.rs.length}</td><td>${k&&k.w?`<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(k.id))}"></span>${esc(pname(k.id))}</span>`:'–'}</td><td class="n">${k&&k.w?k.w:''}</td></tr>`}).join('')}</tbody></table></div>`}
   return h}
 
 function vTable(vs){return `<div class="scroll"><table><thead><tr><th>Vehículo</th><th class="n">Usos</th><th class="n">Vic.</th><th class="n">Media pts</th><th class="n">Media pos.</th></tr></thead><tbody>${[...vs].sort((a,b)=>b.n-a.n).map(v=>`<tr><td>${esc(v.name)}</td><td class="n">${v.n}</td><td class="n">${v.w}</td><td class="n">${avg(v.pts,v.n)}</td><td class="n">${avg(v.ps,v.n)}º</td></tr>`).join('')}</tbody></table></div>`}
@@ -309,6 +323,7 @@ function vPilotos(){
   if(!ps.length)h+='<div class="empty">Todavía no hay pilotos.</div>';
   h+='<div class="list">'+ps.map(p=>{const o=by[p.id],fav=mostUsed(vstats(races,p.id));return `<button class="li" data-prof="${esc(p.id)}">${av(p.id)}<span class="mid"><div class="t">${esc(p.name)}${me&&me.id===p.id?' (tú)':''}</div><div class="s">${o?`${o.rank}º general · ${o.w} vic · ${o.n} carr`:'Sin carreras'}${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o?o.pts:0}<small>puntos</small></span></button>`}).join('')+'</div>';
   h+=`<h3>Invitar a la liga</h3><p class="pv" style="white-space:normal">Este enlace ya lleva el código: quien lo abra entra directamente.</p><div class="row"><input type="text" readonly id="invL" value="${esc(location.origin+location.pathname+'#liga-'+LIGA)}" style="flex:1;width:auto;font-size:14px"><button class="btn alt" id="invC">Copiar</button></div>`;
+  h+=`<h3>Copia de seguridad</h3><p class="pv" style="white-space:normal">Descarga todas las carreras para guardarlas o abrirlas en Excel.</p><div class="row"><button class="btn alt sm" id="expJ">Copia completa (.json)</button><button class="btn alt sm" id="expC">Carreras (.csv)</button><button class="btn alt sm" id="leave">Cambiar de liga</button></div>`;
   if(canWrite)h+=`<h3>Añadir a otro amigo</h3><p class="pv" style="white-space:normal">Para apuntar sus carreras aunque todavía no haya abierto la app.</p><div class="row"><input type="text" id="gName" maxlength="24" placeholder="Nombre" style="flex:1;width:auto"><button class="btn" id="addG">Añadir</button></div>`;
   return h}
 
@@ -350,6 +365,7 @@ function show(v){view=v;try{if(location.hash!=='#'+v)history.replaceState(null,'
 addEventListener('hashchange',go);
 
 function copyLast(){const l=races[0];draft=draft||newDraft();draft.rows={};if(l)for(const x of l.results||[])if(players[x.p])draft.rows[x.p]={on:true,v:x.v||''};draft.track='';draft.cc=l?.cc||draft.cc}
+function dl(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function saveRace(){
   const err=m=>{$('#dErr').innerHTML=`<div class="note err">${esc(m)}</div>`};
   const res=Object.entries(draft.rows).filter(([id,r])=>r.on&&players[id]);
@@ -368,7 +384,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-per]');if(!t)return;
   if(t.dataset.v){show(t.dataset.v);return}
   if(t.dataset.per){per.kind=t.dataset.per;render();return}
-  if(t.dataset.prof){profile(t.dataset.prof);return}
+  if(t.dataset.prof){profile(t.dataset.prof);$('#close')?.focus({preventScroll:true});return}
   if(t.id==='close'){$('#sheet').hidden=true;$('#sheet').dataset.id='';return}
   if(t.dataset.tog){const r=draft.rows[t.dataset.tog]??={};r.on=!r.on;if(r.on&&!r.v){const vs=mostUsed(vstats(races,t.dataset.tog));if(vs)r.v=vs.name}
     if(r.on&&!r.pos){const used=new Set(Object.values(draft.rows).filter(x=>x.on&&x!==r).map(x=>x.pos));r.pos=PTS.findIndex((_,i)=>!used.has(i+1))+1||0}render();return}
@@ -382,6 +398,11 @@ document.addEventListener('click',async e=>{
   if(t.id==='reg'){const n=$('#rName').value.trim();if(!n)return toast('Escribe tu apodo');const c=$('#rCol [aria-pressed=true]')?.dataset.c||COLORS[0];t.disabled=true;try{const nid='p'+uid();await db.doc('players/'+nid).set({name:n.slice(0,24),color:c,createdAt:Date.now()});setMe(nid);render();toast('¡Bienvenido a la copa!')}catch(er){t.disabled=false;writeFail(er)}return}
   if(t.dataset.claim){const p=players[t.dataset.claim];if(!p)return;setMe(p.id);render();toast('Hola, '+p.name);return}
   if(t.id==='invC'){const v=$('#invL').value;try{await navigator.clipboard.writeText(v);toast('Enlace copiado')}catch{$('#invL').select();toast('Selecciona y copia el enlace')}return}
+  if(t.id==='expJ'){dl('copachampinon-'+today()+'.json','application/json',JSON.stringify({exportado:new Date().toISOString(),players:Object.values(players),races},null,1));return}
+  if(t.id==='expC'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['fecha','circuito','cilindrada','puesto','piloto','vehiculo','puntos']];
+    for(const r of [...races].reverse())for(const x of [...(r.results||[])].sort((a,b)=>a.pos-b.pos))rows.push([r.date,r.track||'',r.cc||'',x.pos,pname(x.p),x.v||'',x.pts]);
+    dl('copachampinon-carreras-'+today()+'.csv','text/csv','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'));return}
+  if(t.id==='leave'){if(t.dataset.ok){try{localStorage.removeItem('copachampinon.liga')}catch{}location.reload()}else{t.dataset.ok=1;t.textContent='¿Seguro? Pulsa otra vez'}return}
   if(t.id==='notMe'){setMe(null);render();return}
   if(t.id==='addG'){const n=$('#gName').value.trim();if(!n)return toast('Escribe un nombre');const used=new Set(Object.values(players).map(p=>p.color));const c=COLORS.find(c=>!used.has(c))||COLORS[Object.keys(players).length%COLORS.length];t.disabled=true;try{await db.doc('players/p'+uid()).set({name:n.slice(0,24),color:c,createdAt:Date.now()});toast(n+' añadido')}catch(er){writeFail(er)}t.disabled=false;return}
   if(t.id==='pSave'){const n=$('#pName').value.trim();if(!n)return;const c=okCol($('#pCol [aria-pressed=true]')?.dataset.c||players[t.dataset.id].color);try{await db.doc('players/'+t.dataset.id).update({name:n.slice(0,24),color:c});toast('Perfil guardado')}catch(er){writeFail(er)}return}
@@ -398,6 +419,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
   if(t.id==='dTrack')draft.track=t.value;else if(t.dataset.veh)draft.rows[t.dataset.veh].v=t.value});
 
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
   {const v=location.hash.slice(1);view=VIEWS.includes(v)?v:'tabla'}render();
   if(!FIREBASE_CONFIG){loaded=true;loadErr='Falta conectar la base de datos (FIREBASE_CONFIG).';render();return}
