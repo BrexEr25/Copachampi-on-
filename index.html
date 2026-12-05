@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CopaChampiñon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre, de pique entre amigos, rápido de usar con el mando aún en la mano
+   IDEA: el marcador de una pista de karts: bandera a cuadros, podio y tablón de tiempos
+   PICTURE: podio de tres escalones con los pilotos del periodo elegido
+   COLOUR and TYPE: rojo pista dominante, asfalto de apoyo, amarillo trofeo de acento; Bungee + Rubik
+   LAYOUT: columna móvil de 760px, cabecera roja a cuadros, navegación fija abajo */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14141b);--card:light-dark(#f5f3f1,#1e1e28);--ink:light-dark(#1a1620,#f4f1ea);
+--mute:light-dark(#6a6470,#a6a2b0);--line:light-dark(#e6e1dc,#2e2e3c);
+--red:#e3342b;--redk:light-dark(#c4231b,#ff6157);--asph:#1c1c25;--gold:#ffc53a;--silver:#b8c0ca;--bronze:#dc8d4c;--ok:#1aa260}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+h2{font:22px/1.15 Bungee,Rubik,sans-serif;margin:22px 0 12px}
+h3{font-size:17px;margin:18px 0 8px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--red);color:#fff;position:relative;padding:18px max(5vw,16px) 30px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-conic-gradient(#fff 0 25%,var(--asph) 0 50%) 0 0/12px 12px}
+.hd{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px}
+.hd svg{flex:none;width:46px;height:46px}
+.hd h1{font:clamp(24px,6vw,34px)/1 Bungee,Rubik,sans-serif;letter-spacing:.5px}
+.hd p{margin:2px 0 0;font-size:14px;opacity:.9}
+main{max-width:760px;margin:auto;padding:4px max(4vw,14px) 30px}
+.note{background:var(--card);border-left:4px solid var(--gold);padding:10px 14px;border-radius:10px;margin:14px 0;font-size:15px}
+.note.err{border-color:var(--red)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px}
+.chip{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--asph);border-color:var(--asph);color:#fff}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:#f4f1ea;color:#14141b;border-color:#f4f1ea}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{background:#f4f1ea;color:#14141b;border-color:#f4f1ea}}
+select,input[type=text],input[type=date]{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;width:100%}
+.btn{min-height:46px;border:0;border-radius:12px;padding:10px 18px;font-weight:700;background:var(--red);color:#fff}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+label.f{display:block;font-size:14px;color:var(--mute);font-weight:500}
+label.f>*{margin-top:4px}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:18px 0 6px;min-height:250px}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.st .nm{font-weight:700;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st .pt{font-size:13px;color:var(--mute)}
+.blk{width:100%;border-radius:12px 12px 0 0;display:flex;justify-content:center;padding-top:10px;font:32px Bungee,sans-serif;color:var(--asph);box-shadow:inset 0 -10px 0 rgba(0,0,0,.12),inset 0 3px 0 rgba(255,255,255,.5)}
+.b1{height:130px;background:var(--gold)}.b2{height:96px;background:var(--silver)}.b3{height:70px;background:var(--bronze)}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
+.av.big{width:62px;height:62px;font-size:26px}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px 14px;border:0;text-align:start;width:100%;min-height:58px}
+.li .pos{font:18px Bungee,sans-serif;width:28px;text-align:center;flex:none}
+.li .mid{flex:1;overflow:hidden}
+.li .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .big{font:20px Bungee,sans-serif;text-align:end;white-space:nowrap}
+.li .big small{font:12px Rubik,sans-serif;color:var(--mute);display:block}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+.race{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.race .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.race .h b{font-size:16px}
+.race ol{list-style:none;padding:0;margin:8px 0 0}
+.race li{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:15px}
+.race li .p{width:30px;font-weight:800;flex:none}
+.race li .v{color:var(--mute);font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.race li .x{font-weight:700;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.ent{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px;border:2px solid transparent}
+.ent.on{border-color:var(--red)}
+.ent .top{display:flex;align-items:center;gap:10px}
+.ent .top button{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;min-height:44px;text-align:start;font-weight:700}
+.ent .chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:#fff;font-weight:800}
+.ent.on .chk{background:var(--red);border-color:var(--red)}
+.ent .fl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;margin-top:8px}
+.pv{font-size:13px;color:var(--mute);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:end;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
+.kpi{background:var(--card);border-radius:14px;padding:12px 14px}
+.kpi .k{font-size:13px;color:var(--mute)}
+.kpi .v{font:22px/1.2 Bungee,sans-serif;overflow-wrap:anywhere}
+.kpi .d{font-size:13px;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--asph);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;font-family:inherit;flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;color:#b9b6c4;text-decoration:none;font-size:12px;font-weight:500;min-height:60px}
+nav button svg{width:24px;height:24px;pointer-events:none}
+nav button[aria-current=page]{color:#fff;box-shadow:inset 0 3px 0 var(--gold)}
+nav button.add svg{background:var(--red);border-radius:50%;padding:4px;width:30px;height:30px;color:#fff;margin-top:-4px}
+.sheet{position:fixed;inset:0;background:rgba(10,10,16,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(4vw,16px) calc(24px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--asph);color:#fff;padding:10px 18px;border-radius:999px;z-index:20;font-weight:500;max-width:90vw}
+.toast[hidden]{display:none}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:no-preference){.blk{animation:up .6s cubic-bezier(.2,.9,.3,1.2) both}.b2{animation-delay:.08s}.b3{animation-delay:.16s}@keyframes up{from{transform:scaleY(.2);transform-origin:bottom}}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 20h22v6a11 11 0 0 1-22 0z" fill="#ffc53a"/><path d="M13 22H7a6 6 0 0 0 7 7M35 22h6a6 6 0 0 1-7 7" fill="none" stroke="#ffc53a" stroke-width="3"/><rect x="21" y="36" width="6" height="5" fill="#ffc53a"/><rect x="15" y="41" width="18" height="4" rx="1.5" fill="#1c1c25"/><path d="M8 19a16 12 0 0 1 32 0z" fill="#fff"/><circle cx="17" cy="13" r="3" fill="#e3342b"/><circle cx="28" cy="11" r="2.4" fill="#e3342b"/><circle cx="33" cy="17" r="1.8" fill="#e3342b"/></svg>
+<div><h1>CopaChampiñon</h1><p id="sub">La liga de karts de la pandilla</p></div>
+</div></header>
+<main id="app"><p class="empty">Cargando la parrilla…</p></main>
+<nav id="nav">
+<button type="button" data-v="tabla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V11h4v9M10 20V5h4v15M16 20v-6h4v6"/></svg>Tabla</button>
+<button type="button" data-v="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Carreras</button>
+<button type="button" data-v="nueva" class="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 6v12M6 12h12"/></svg>Nueva</button>
+<button type="button" data-v="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8"/></svg>Récords</button>
+<button type="button" data-v="pilotos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Pilotos</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div id="sheetIn"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script type="module">
+// Pega aquí la configuración de tu proyecto de Firebase (Configuración del proyecto > Tus apps > Web)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDoLDX1T7hraNYgCsPxMdc3y8lr6N3UgLw",
+  authDomain: "copachampignon.firebaseapp.com",
+  projectId: "copachampignon",
+  storageBucket: "copachampignon.firebasestorage.app",
+  messagingSenderId: "457872657313",
+  appId: "1:457872657313:web:e911da81b4d1254def59e0"
+};
+const FB = "https://www.gstatic.com/firebasejs/13.4.0/";
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PTS=[15,12,10,9,8,7,6,5,4,3,2,1];
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const COLORS=['#e3342b','#1f6fe0','#14995a','#e8920c','#8a3fd1','#d93a8a','#0f9bb0','#4f5866','#7a4a1e','#c9b20a'];
+const VIEWS=['tabla','historial','nueva','records','pilotos'];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ymd=s=>String(s||'').split('-').map(Number);
+const fmtDate=s=>{const[y,m,d]=ymd(s);return d+' '+(MESES[m-1]||'').slice(0,3).toLowerCase()+' '+y};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const vkey=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+
+let db=null,myId=null,canWrite=true,loaded=false,loadErr='';
+let players={},races=[];
+let view='tabla';
+const now=new Date();
+let per={kind:'all',year:now.getFullYear(),month:now.getMonth()+1};
+let recYear=now.getFullYear();
+let draft=null,editId=null,histN=30,armed=null;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+const pname=id=>players[id]?.name||'Piloto borrado';
+const pcol=id=>players[id]?.color||'#888';
+const av=(id,big)=>`<span class="av${big?' big':''}" style="background:${esc(pcol(id))}">${esc(pname(id).trim().charAt(0).toUpperCase()||'?')}</span>`;
+const ME='copachampinon.yo';try{myId=localStorage.getItem(ME)}catch{}
+const setMe=id=>{myId=id;try{id?localStorage.setItem(ME,id):localStorage.removeItem(ME)}catch{}};
+const myPlayer=()=>myId&&players[myId]||null;
+
+function inPer(r,p){const[y,m]=ymd(r.date);if(p.kind==='year')return y===p.year;if(p.kind==='month')return y===p.year&&m===p.month;return true}
+function standings(rs){const s={};for(const r of rs)for(const x of r.results||[]){const o=s[x.p]??={id:x.p,pts:0,n:0,w:0,pod:0,ps:0,best:99};o.pts+=x.pts||0;o.n++;if(x.pos===1)o.w++;if(x.pos<=3)o.pod++;o.ps+=x.pos;o.best=Math.min(o.best,x.pos)}
+  return Object.values(s).sort((a,b)=>b.pts-a.pts||b.w-a.w||a.ps/a.n-b.ps/b.n)}
+function vstats(rs,pid){const v={};for(const r of rs)for(const x of r.results||[]){if(pid&&x.p!==pid)continue;const k=vkey(x.v);if(!k)continue;const o=v[k]??={name:x.v.trim(),n:0,pts:0,w:0,ps:0};o.n++;o.pts+=x.pts||0;if(x.pos===1)o.w++;o.ps+=x.pos}return Object.values(v)}
+const mostUsed=vs=>[...vs].sort((a,b)=>b.n-a.n||b.pts-a.pts)[0];
+function bestV(vs){if(!vs.length)return null;const min=vs.some(v=>v.n>=3)?3:1;return vs.filter(v=>v.n>=min).sort((a,b)=>b.pts/b.n-a.pts/a.n||b.n-a.n)[0]}
+const avg=(a,b)=>b?(a/b).toFixed(1).replace('.',','):'–';
+const years=()=>{const s=new Set(races.map(r=>ymd(r.date)[0]).filter(Boolean));s.add(now.getFullYear());return[...s].sort((a,b)=>b-a)};
+
+function perControls(){
+  const ys=years();
+  return `<div class="seg" role="group" aria-label="Periodo">
+  ${[['all','Total'],['year','Año'],['month','Mes']].map(([k,t])=>`<button class="chip" data-per="${k}" aria-pressed="${per.kind===k}">${t}</button>`).join('')}
+  ${per.kind!=='all'?`<select id="perY" aria-label="Año" style="width:auto">${ys.map(y=>`<option ${y===per.year?'selected':''}>${y}</option>`).join('')}</select>`:''}
+  ${per.kind==='month'?`<select id="perM" aria-label="Mes" style="width:auto">${MESES.map((m,i)=>`<option value="${i+1}" ${i+1===per.month?'selected':''}>${m}</option>`).join('')}</select>`:''}
+  </div>`}
+const perLabel=()=>per.kind==='all'?'desde el principio':per.kind==='year'?'en '+per.year:'en '+MESES[per.month-1].toLowerCase()+' de '+per.year;
+
+function vTabla(){
+  const rs=races.filter(r=>inPer(r,per)),st=standings(rs);
+  let h=(!myPlayer()&&db)?`<div class="note row" style="justify-content:space-between"><span style="flex:1">¿Quién eres? Elige tu piloto o crea tu perfil.</span><button class="btn sm" data-v="pilotos">Entrar</button></div>`:'';h+=perControls();
+  if(!st.length)return h+`<div class="empty"><p>No hay carreras ${esc(perLabel())}.</p><button class="btn" data-v="nueva">Apuntar una carrera</button></div>`;
+  const t=[st[1],st[0],st[2]];
+  h+=`<div class="pod">${t.map((o,i)=>{const cls=['b2','b1','b3'][i],n=[2,1,3][i];return o?`<div class="st">${av(o.id,n===1)}<div class="nm">${esc(pname(o.id))}</div><div class="pt">${o.pts} pts</div><div class="blk ${cls}">${n}</div></div>`:'<div></div>'}).join('')}</div>`;
+  h+=`<p class="pv" style="text-align:center">${rs.length} carrera${rs.length===1?'':'s'} ${esc(perLabel())}</p><div class="list">`;
+  st.forEach((o,i)=>{const fav=mostUsed(vstats(rs,o.id));h+=`<button class="li" data-prof="${esc(o.id)}"><span class="pos">${i+1}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${o.w} vic · ${o.pod} podios · ${o.n} carr · media ${avg(o.ps,o.n)}º${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o.pts}<small>puntos</small></span></button>`});
+  return h+'</div>'}
+
+function vHist(){
+  if(!races.length)return `<h2>Carreras</h2><div class="empty">Todavía no hay ninguna carrera apuntada.</div>`;
+  const rs=races.slice(0,histN);let h='<h2>Carreras</h2>',last='';
+  for(const r of rs){const[y,m]=ymd(r.date),k=y+'-'+m;if(k!==last){h+=`<h3>${MESES[m-1]} ${y}</h3>`;last=k}
+    const res=[...(r.results||[])].sort((a,b)=>a.pos-b.pos);
+    h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc(x.v||'')}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
+    ${canWrite?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
+  if(races.length>histN)h+=`<button class="btn alt" id="more" style="width:100%">Ver más carreras</button>`;
+  return h}
+
+function newDraft(){return{date:today(),track:'',cc:'150cc',rows:{}}}
+function vNueva(){
+  if(!canWrite)return `<h2>Nueva carrera</h2><div class="note err">Solo puedes ver los datos. Pide a quien creó la app que te invite como Editor para poder apuntar carreras.</div>`;
+  if(!draft)draft=newDraft();
+  const ps=Object.values(players).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const tracks=[...new Set(races.map(r=>(r.track||'').trim()).filter(Boolean))];
+  const allV=[...new Map(races.flatMap(r=>(r.results||[]).map(x=>[vkey(x.v),(x.v||'').trim()])).filter(a=>a[0])).values()];
+  let h=`<h2>${editId?'Editar carrera':'Nueva carrera'}</h2>
+  <div class="grid2"><label class="f">Fecha<input type="date" id="dDate" value="${esc(draft.date)}"></label>
+  <label class="f">Circuito o copa<input type="text" id="dTrack" list="tl" placeholder="Ej.: Circuito del volcán" value="${esc(draft.track)}" autocomplete="off"></label>
+  <label class="f">Cilindrada<select id="dCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===draft.cc?'selected':''}>${c}</option>`).join('')}</select></label></div>
+  <datalist id="tl">${tracks.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  <datalist id="vl">${allV.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h3 style="margin:0">¿Quién ha corrido?</h3>${races.length&&!editId?'<button class="btn alt sm" id="copyLast">Igual que la última</button>':''}</div>`;
+  if(!ps.length)h+=`<div class="note">Aún no hay pilotos. Ve a <button class="btn alt sm" data-v="pilotos">Pilotos</button> para crear tu perfil o añadir a tus amigos.</div>`;
+  for(const p of ps){const r=draft.rows[p.id]||{};h+=`<div class="ent${r.on?' on':''}"><div class="top"><button data-tog="${esc(p.id)}" aria-pressed="${!!r.on}"><span class="chk">${r.on?'✓':''}</span>${av(p.id)}<span>${esc(p.name)}</span></button>${r.on&&r.pos?`<span class="pv">+${PTS[r.pos-1]||0} pts</span>`:''}</div>
+    ${r.on?`<div class="fl"><label class="f">Puesto<select data-pos="${esc(p.id)}"><option value="">–</option>${PTS.map((_,i)=>`<option value="${i+1}" ${r.pos===i+1?'selected':''}>${i+1}º</option>`).join('')}</select></label>
+    <label class="f">Vehículo<input type="text" list="vl" data-veh="${esc(p.id)}" value="${esc(r.v||'')}" placeholder="Kart, moto…" autocomplete="off"></label></div>`:''}</div>`}
+  h+=`<p class="pv">Puntos por puesto: ${PTS.map((p,i)=>(i+1)+'º '+p).join(' · ')}</p>
+  <div id="dErr"></div><div class="row" style="margin-top:10px"><button class="btn" id="save" style="flex:1">${editId?'Guardar cambios':'Guardar carrera'}</button>${editId?'<button class="btn alt" id="cancel">Cancelar</button>':''}</div>`;
+  return h}
+
+function vRecords(){
+  const ys=years();let h=`<h2>Récords</h2><div class="seg"><label class="f" style="display:flex;align-items:center;gap:8px;margin:0">Año <select id="recY" style="width:auto">${ys.map(y=>`<option ${y===recYear?'selected':''}>${y}</option>`).join('')}</select></label></div>`;
+  const ry=races.filter(r=>ymd(r.date)[0]===recYear);
+  h+=`<h3>Campeones de cada mes · ${recYear}</h3><div class="scroll"><table><thead><tr><th>Mes</th><th>Campeón</th><th class="n">Pts</th><th class="n">Carr.</th></tr></thead><tbody>`;
+  for(let m=1;m<=12;m++){const rs=ry.filter(r=>ymd(r.date)[1]===m),w=standings(rs)[0];h+=`<tr><td>${MESES[m-1]}</td><td>${w?`<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${esc(pcol(w.id))}"></span>${esc(pname(w.id))}</span>`:'<span class="pv">–</span>'}</td><td class="n">${w?w.pts:''}</td><td class="n">${rs.length||''}</td></tr>`}
+  h+=`</tbody></table></div><h3>Campeones de cada año</h3><div class="list">`;
+  for(const y of ys){const w=standings(races.filter(r=>ymd(r.date)[0]===y))[0];if(w)h+=`<button class="li" data-prof="${esc(w.id)}"><span class="pos" style="width:auto">${y}</span>${av(w.id)}<span class="mid"><div class="t">${esc(pname(w.id))}</div><div class="s">${w.w} victorias · ${w.n} carreras</div></span><span class="big">${w.pts}<small>puntos</small></span></button>`}
+  h+='</div>';
+  const st=standings(races);
+  if(st.length){const top=(f,min=0)=>[...st].filter(o=>o.n>=min).sort(f)[0];
+    const mw=top((a,b)=>b.w-a.w),mn=top((a,b)=>b.n-a.n),ma=top((a,b)=>b.pts/b.n-a.pts/a.n,5)||top((a,b)=>b.pts/b.n-a.pts/a.n);
+    let streak={n:0,id:null};const byP={};for(const r of [...races].reverse())for(const x of r.results||[]){byP[x.p]=x.pos===1?(byP[x.p]||0)+1:0;if(byP[x.p]>streak.n)streak={n:byP[x.p],id:x.p}}
+    const vs=vstats(races),mu=mostUsed(vs),mv=[...vs].sort((a,b)=>b.w-a.w||b.pts-a.pts)[0];
+    h+=`<h3>Récords de siempre</h3><div class="cards">
+    <div class="kpi"><div class="k">Más victorias</div><div class="v">${mw.w}</div><div class="d">${esc(pname(mw.id))}</div></div>
+    <div class="kpi"><div class="k">Mejor media de puntos</div><div class="v">${avg(ma.pts,ma.n)}</div><div class="d">${esc(pname(ma.id))} · ${ma.n} carreras</div></div>
+    <div class="kpi"><div class="k">Racha de victorias</div><div class="v">${streak.n}</div><div class="d">${streak.id?esc(pname(streak.id)):'–'}</div></div>
+    <div class="kpi"><div class="k">Más carreras</div><div class="v">${mn.n}</div><div class="d">${esc(pname(mn.id))}</div></div>
+    ${mu?`<div class="kpi"><div class="k">Vehículo más usado</div><div class="v">${esc(mu.name)}</div><div class="d">${mu.n} carreras</div></div>`:''}
+    ${mv&&mv.w?`<div class="kpi"><div class="k">Vehículo más ganador</div><div class="v">${esc(mv.name)}</div><div class="d">${mv.w} victorias</div></div>`:''}</div>`;
+    if(vs.length)h+=`<h3>Vehículos del grupo</h3>`+vTable(vs)}
+  return h}
+
+function vTable(vs){return `<div class="scroll"><table><thead><tr><th>Vehículo</th><th class="n">Usos</th><th class="n">Vic.</th><th class="n">Media pts</th><th class="n">Media pos.</th></tr></thead><tbody>${[...vs].sort((a,b)=>b.n-a.n).map(v=>`<tr><td>${esc(v.name)}</td><td class="n">${v.n}</td><td class="n">${v.w}</td><td class="n">${avg(v.pts,v.n)}</td><td class="n">${avg(v.ps,v.n)}º</td></tr>`).join('')}</tbody></table></div>`}
+
+function vPilotos(){
+  let h='<h2>Pilotos</h2>';const me=myPlayer();
+  if(me)h+=`<div class="note row" style="justify-content:space-between">${av(me.id)}<span style="flex:1">En este móvil eres <b>${esc(me.name)}</b></span><button class="btn alt sm" id="notMe">No soy yo</button></div>`;
+  else{const guests=Object.values(players);
+    h+=`<div class="note"><b>¿Eres nuevo? Crea tu perfil de piloto</b><div class="grid2" style="margin-top:8px"><label class="f">Tu apodo<input type="text" id="rName" maxlength="24" placeholder="Ej.: Rayo Pepe"></label><div><span class="f" style="font-size:14px;color:var(--mute)">Color</span><div class="sw" id="rCol">${COLORS.map((c,i)=>`<button style="background:${c}" data-c="${c}" aria-pressed="${i===0}" aria-label="Color ${i+1}"></button>`).join('')}</div></div></div>
+    <button class="btn" id="reg" style="margin-top:10px">Registrarme</button>
+    ${guests.length?`<p style="margin:12px 0 4px">¿Ya estás en la lista? Elige tu nombre:</p><div class="row">${guests.map(g=>`<button class="btn alt sm" data-claim="${esc(g.id)}">Soy ${esc(g.name)}</button>`).join('')}</div>`:''}</div>`}
+  const st=standings(races),by=Object.fromEntries(st.map((o,i)=>[o.id,{...o,rank:i+1}]));
+  const ps=Object.values(players).sort((a,b)=>(by[b.id]?.pts||0)-(by[a.id]?.pts||0)||a.name.localeCompare(b.name,'es'));
+  if(!ps.length)h+='<div class="empty">Todavía no hay pilotos.</div>';
+  h+='<div class="list">'+ps.map(p=>{const o=by[p.id],fav=mostUsed(vstats(races,p.id));return `<button class="li" data-prof="${esc(p.id)}">${av(p.id)}<span class="mid"><div class="t">${esc(p.name)}${me&&me.id===p.id?' (tú)':''}</div><div class="s">${o?`${o.rank}º general · ${o.w} vic · ${o.n} carr`:'Sin carreras'}${fav?' · '+esc(fav.name):''}</div></span><span class="big">${o?o.pts:0}<small>puntos</small></span></button>`}).join('')+'</div>';
+  if(canWrite)h+=`<h3>Añadir a otro amigo</h3><p class="pv" style="white-space:normal">Para apuntar sus carreras aunque todavía no haya abierto la app.</p><div class="row"><input type="text" id="gName" maxlength="24" placeholder="Nombre" style="flex:1;width:auto"><button class="btn" id="addG">Añadir</button></div>`;
+  return h}
+
+function profile(id){
+  const p=players[id];if(!p)return;const rs=races.filter(r=>(r.results||[]).some(x=>x.p===id));
+  const o=standings(races).find(x=>x.id===id),vs=vstats(races,id),mu=mostUsed(vs),bv=bestV(vs),me=myPlayer();
+  const yrs=years().map(y=>{const s=standings(races.filter(r=>ymd(r.date)[0]===y)),i=s.findIndex(x=>x.id===id);return i<0?null:{y,pts:s[i].pts,rank:i+1,n:s[i].n}}).filter(Boolean);
+  let h=`<div class="row" style="justify-content:space-between"><div class="row">${av(id,1)}<div><h2 style="margin:0">${esc(p.name)}</h2><div class="pv">${me&&me.id===id?'Tu perfil':'Piloto'}</div></div></div><button class="btn alt sm" id="close">Cerrar</button></div>
+  <div class="cards" style="margin-top:16px"><div class="kpi"><div class="k">Puntos totales</div><div class="v">${o?o.pts:0}</div><div class="d">${o?'media '+avg(o.pts,o.n)+' por carrera':'–'}</div></div>
+  <div class="kpi"><div class="k">Victorias</div><div class="v">${o?o.w:0}</div><div class="d">${o?o.pod+' podios en '+o.n+' carreras':'–'}</div></div>
+  <div class="kpi"><div class="k">Vehículo más usado</div><div class="v">${mu?esc(mu.name):'–'}</div><div class="d">${mu?mu.n+' carreras':''}</div></div>
+  <div class="kpi"><div class="k">Con el que mejor corre</div><div class="v">${bv?esc(bv.name):'–'}</div><div class="d">${bv?avg(bv.pts,bv.n)+' pts de media · '+avg(bv.ps,bv.n)+'º':''}</div></div></div>`;
+  if(yrs.length)h+=`<h3>Por años</h3><table><thead><tr><th>Año</th><th class="n">Puesto</th><th class="n">Pts</th><th class="n">Carr.</th></tr></thead><tbody>${yrs.map(r=>`<tr><td>${r.y}</td><td class="n">${r.rank}º</td><td class="n">${r.pts}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>`;
+  if(vs.length)h+=`<h3>Sus vehículos</h3>`+vTable(vs);
+  if(rs.length)h+=`<h3>Últimas carreras</h3><div class="list">${rs.slice(0,10).map(r=>{const x=r.results.find(x=>x.p===id);return `<div class="li"><span class="pos">${x.pos}º</span><span class="mid"><div class="t">${esc(r.track||'Carrera')}</div><div class="s">${fmtDate(r.date)}${x.v?' · '+esc(x.v):''}</div></span><span class="big">+${x.pts}</span></div>`}).join('')}</div>`;
+  const mine=me&&me.id===id;
+  if(canWrite)h+=`<h3>Editar perfil</h3><div class="grid2"><label class="f">Nombre<input type="text" id="pName" maxlength="24" value="${esc(p.name)}"></label><div><span class="f" style="font-size:14px;color:var(--mute)">Color</span><div class="sw" id="pCol">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-pressed="${c===p.color}" aria-label="Color"></button>`).join('')}</div></div></div><div class="row" style="margin-top:10px"><button class="btn" id="pSave" data-id="${esc(id)}">Guardar</button>${!rs.length?`<button class="btn alt" id="pDel" data-id="${esc(id)}">Eliminar piloto</button>`:''}</div>`;
+  $('#sheetIn').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.id=id}
+
+function render(){
+  document.querySelectorAll('#nav button').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  let h='';
+  if(loadErr)h+=`<div class="note err">${esc(loadErr)}</div>`;
+  if(!db&&loaded===false&&!loadErr){$('#app').innerHTML='<p class="empty">Cargando la parrilla…</p>';return}
+  if(!db){$('#app').innerHTML=h+'<div class="note err">No se puede conectar con la base de datos. Revisa tu conexión y vuelve a abrir la app.</div>';return}
+  h+={tabla:vTabla,historial:vHist,nueva:vNueva,records:vRecords,pilotos:vPilotos}[view]();
+  $('#app').innerHTML=h;
+  if(!$('#sheet').hidden&&$('#sheet').dataset.id)profile($('#sheet').dataset.id)}
+
+function go(){const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view)show(v)}
+function show(v){view=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch{}if(!$('#sheet').hidden){$('#sheet').hidden=true;$('#sheet').dataset.id=''}render();scrollTo(0,0)}
+addEventListener('hashchange',go);
+
+async function saveRace(){
+  const err=m=>{$('#dErr').innerHTML=`<div class="note err">${esc(m)}</div>`};
+  const res=Object.entries(draft.rows).filter(([id,r])=>r.on&&players[id]);
+  if(!res.length)return err('Marca al menos un piloto.');
+  if(res.some(([,r])=>!r.pos))return err('Falta el puesto de algún piloto.');
+  const pos=res.map(([,r])=>r.pos);if(new Set(pos).size!==pos.length)return err('Hay dos pilotos con el mismo puesto.');
+  const data={date:draft.date||today(),track:draft.track.trim().slice(0,60),cc:draft.cc,results:res.map(([id,r])=>({p:id,pos:r.pos,v:(r.v||'').trim().slice(0,40),pts:PTS[r.pos-1]||0})),updatedAt:Date.now()};
+  const b=$('#save');b.disabled=true;
+  try{if(editId){const old=races.find(r=>r.id===editId);await db.doc('races/'+editId).set({...data,createdAt:old?.createdAt||Date.now(),by:old?.by||myId||''})}
+    else await db.doc('races/r'+uid()).set({...data,createdAt:Date.now(),by:myId||''});
+    toast(editId?'Carrera actualizada':'¡Carrera guardada!');draft=null;editId=null;show('historial')}
+  catch(e){b.disabled=false;writeFail(e)}}
+function writeFail(e){if(e?.code==='permission-denied')toast('La base de datos ha rechazado el cambio');else if(e?.code==='resource-exhausted')toast('Se ha llegado al límite gratuito de hoy');else toast('No se pudo guardar. Prueba otra vez.')}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-per]');if(!t)return;
+  if(t.dataset.v){show(t.dataset.v);return}
+  if(t.dataset.per){per.kind=t.dataset.per;render();return}
+  if(t.dataset.prof){profile(t.dataset.prof);return}
+  if(t.id==='close'){$('#sheet').hidden=true;$('#sheet').dataset.id='';return}
+  if(t.dataset.tog){const r=draft.rows[t.dataset.tog]??={};r.on=!r.on;if(r.on&&!r.v){const vs=mostUsed(vstats(races,t.dataset.tog));if(vs)r.v=vs.name}render();return}
+  if(t.id==='copyLast'){const l=races[0];draft.rows={};for(const x of l.results||[])draft.rows[x.p]={on:true,v:x.v||''};draft.track='';render();return}
+  if(t.id==='save'){saveRace();return}
+  if(t.id==='cancel'){draft=null;editId=null;show('historial');return}
+  if(t.id==='more'){histN+=30;render();return}
+  if(t.dataset.edit){const r=races.find(x=>x.id===t.dataset.edit);if(!r)return;editId=r.id;draft={date:r.date,track:r.track||'',cc:r.cc||'150cc',rows:Object.fromEntries((r.results||[]).map(x=>[x.p,{on:true,pos:x.pos,v:x.v||''}]))};if(view==='nueva')render();else show('nueva');return}
+  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;try{await db.doc('races/'+t.dataset.del).delete();toast('Carrera borrada')}catch(er){writeFail(er)}return}
+  if(t.dataset.c){t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(t.id==='reg'){const n=$('#rName').value.trim();if(!n)return toast('Escribe tu apodo');const c=$('#rCol [aria-pressed=true]')?.dataset.c||COLORS[0];t.disabled=true;try{const nid='p'+uid();await db.doc('players/'+nid).set({name:n.slice(0,24),color:c,createdAt:Date.now()});setMe(nid);render();toast('¡Bienvenido a la copa!')}catch(er){t.disabled=false;writeFail(er)}return}
+  if(t.dataset.claim){const p=players[t.dataset.claim];if(!p)return;setMe(p.id);render();toast('Hola, '+p.name);return}
+  if(t.id==='notMe'){setMe(null);render();return}
+  if(t.id==='addG'){const n=$('#gName').value.trim();if(!n)return toast('Escribe un nombre');const used=new Set(Object.values(players).map(p=>p.color));const c=COLORS.find(c=>!used.has(c))||COLORS[Object.keys(players).length%COLORS.length];t.disabled=true;try{await db.doc('players/p'+uid()).set({name:n.slice(0,24),color:c,createdAt:Date.now()});toast(n+' añadido')}catch(er){writeFail(er)}t.disabled=false;return}
+  if(t.id==='pSave'){const n=$('#pName').value.trim();if(!n)return;const c=$('#pCol [aria-pressed=true]')?.dataset.c;try{await db.doc('players/'+t.dataset.id).update({name:n.slice(0,24),color:c||players[t.dataset.id].color});toast('Perfil guardado')}catch(er){writeFail(er)}return}
+  if(t.id==='pDel'){try{await db.doc('players/'+t.dataset.id).delete();$('#sheet').hidden=true;$('#sheet').dataset.id='';toast('Piloto eliminado')}catch(er){writeFail(er)}return}
+});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){e.target.hidden=true;e.target.dataset.id=''}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden){$('#sheet').hidden=true;$('#sheet').dataset.id=''}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='perY'){per.year=+t.value;render()}else if(t.id==='perM'){per.month=+t.value;render()}
+  else if(t.id==='recY'){recYear=+t.value;render()}
+  else if(t.dataset.pos){draft.rows[t.dataset.pos].pos=+t.value||0;render()}
+  else if(t.id==='dCc')draft.cc=t.value;else if(t.id==='dDate')draft.date=t.value});
+document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
+  if(t.id==='dTrack')draft.track=t.value;else if(t.dataset.veh)draft.rows[t.dataset.veh].v=t.value});
+
+(async()=>{
+  {const v=location.hash.slice(1);view=VIEWS.includes(v)?v:'tabla'}render();
+  if(!FIREBASE_CONFIG){loaded=true;loadErr='Falta conectar la base de datos (FIREBASE_CONFIG).';render();return}
+  try{
+    const A=await import(FB+'firebase-app.js'),F=await import(FB+'firebase-firestore.js');
+    const fs=F.initializeFirestore(A.initializeApp(FIREBASE_CONFIG),{localCache:F.persistentLocalCache()});
+    const ref=p=>F.doc(fs,...p.split('/'));
+    db={doc:p=>({set:d=>F.setDoc(ref(p),d),update:d=>F.updateDoc(ref(p),d),delete:()=>F.deleteDoc(ref(p))}),
+        collection:c=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,c),{includeMetadataChanges:true},n,e)})};
+  }catch(e){loaded=true;loadErr='No se pudo cargar la base de datos.';render();return}
+  loaded=true;
+  let got=0;const timer=setTimeout(()=>{if(got<2){loadErr='Los datos tardan en llegar. Comprueba tu conexión.';render()}},10000);
+  const done=()=>{if(++got===2)clearTimeout(timer)};
+  let fp=false,fr=false;
+  db.collection('players').onSnapshot(s=>{players={};for(const d of s.docs){const x=d.data();if(x&&x.name)players[d.id]={...x,id:d.id,name:String(x.name)}}if(!s.metadata.fromCache&&!fp){fp=true;done()}loadErr='';if(view!=='nueva'||!document.activeElement?.matches('input,select'))render()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar los pilotos.';render()});
+  db.collection('races').onSnapshot(s=>{races=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.date&&Array.isArray(r.results)).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0));if(!s.metadata.fromCache&&!fr){fr=true;done()}loadErr='';if(view!=='nueva'||!document.activeElement?.matches('input,select'))render()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar las carreras.';render()});
+  render();
+})();
+}
+</script>
+</body>
+</html>
