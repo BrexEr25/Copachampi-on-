@@ -245,7 +245,9 @@ const FB = "https://www.gstatic.com/firebasejs/13.4.0/";
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const GAMES={mk8:{n:'Mario Kart 8 Deluxe',c:'MK8 Deluxe',pts:[15,12,10,9,8,7,6,5,4,3,2,1]},mkw:{n:'Mario Kart World',c:'MK World',pts:[15,12,10,9,9,8,8,7,7,6,6,6,5,5,5,4,4,4,3,3,3,2,2,1]}};
+const MK8CUPS=[["Copa Champiñón",["Estadio Mario Kart","Parque Acuático","Barranco Goloso","Ruinas Don Pisotón"]],["Copa Flor",["Circuito Mario","Puerto Toad","Mansión Retorcida","Cataratas Shy Guy"]],["Copa Estrella",["Aeropuerto Soleado","Cala Delfín","Electródomo","Cumbre Wario"]],["Copa Especial",["Ruta Celeste","Dunas Huesitos","Castillo de Bowser","Senda Arco Iris"]],["Copa Caparazón",["Wii Pradera Mu-Mu","GBA Circuito Mario","DS Playa Cheep Cheep","N64 Autopista Toad"]],["Copa Plátano",["GCN Desierto Seco-Seco","SNES Prado Rosquilla 3","N64 Pista Real","3DS Jungla DK"]],["Copa Hoja",["DS Estadio Wario","GCN Tierra Sorbete","3DS Autopista Musical","N64 Valle de Yoshi"]],["Copa Centella",["DS Reloj TicTac","3DS Tuberías Planta Piraña","Wii Volcán Gruñón","N64 Senda Arco Iris"]],["Copa Huevo",["GCN Circuito Yoshi","Estadio Excitebike","Ruta Dragón","Ciudad Muda"]],["Copa Trifuerza",["Wii Mina de Wario","SNES Senda Arco Iris","Base Polar","Circuito de Hyrule"]],["Copa Animal",["GCN Parque Bebé","GBA Tierra de Queso","Bosque Mágico","Animal Crossing"]],["Copa Campana",["3DS Ciudad Koopa","GBA Ruta Listón","Metro Campana","Gran Azul"]],["Copa Turbo Dorada",["Tour Bulevares de París","3DS Circuito Toad","N64 Monte Chocolate","Wii Centro Cocotero"]],["Copa Felina Fortuna",["Tour Circuito Tokio","DS Colinas Champión","GBA Jardín Celeste","Mansión Ninja"]],["Copa Nabo",["Tour Visita a Nueva York","SNES Circuito Mario 3","N64 Desierto Kalimari","DS Pinball Waluigi"]],["Copa Hélice",["Tour Sídney sin Pausa","GBA Tierra Nevada","Wii Barranco Champiñón","Cielos Helados"]],["Copa Roca",["Tour Ronda por Londres","GBA Lago de Boo","3DS Montaña Riqui-Roque","Wii Camino Forestal"]],["Copa Luna",["Tour Berlín de Vértigo","DS Jardín de Peach","Aldea de los Regalos","3DS Senda Arco Iris"]],["Copa Fruta",["Tour Ámsterdam Acelerada","GBA Parque de la Riviera","Wii Cumbre DK","Isla Yoshi"]],["Copa Bumerán",["Tour Atardecer en Bangkok","DS Circuito Mario","GCN Estadio Waluigi","Tour Acelerón en Singapur"]],["Copa Pluma",["Tour Periplo Ateniense","GCN Crucero Daisy","Wii Circuito Luz de Luna","Bañódromo"]],["Copa Cereza",["Tour A Tope en Los Ángeles","GBA Reserva Natural del Poniente","Wii Colina de Koopa","Tour Vuelta por Vancouver"]],["Copa Bellota",["Tour Roma Bajo la Luna","GCN Montaña DK","Wii Circuito de Daisy","Ruinas Planta Piraña"]],["Copa Picos",["Tour Paseo por Madrid","3DS Glaciar de Rosalina","SNES Castillo de Bowser 3","Wii Senda Arco Iris"]]];
+// Copas y circuitos del juego (nombres en español de 3DJuegos). MK World: de momento se escriben a mano.
+const GAMES={mk8:{cups:MK8CUPS,n:'Mario Kart 8 Deluxe',c:'MK8 Deluxe',pts:[15,12,10,9,8,7,6,5,4,3,2,1]},mkw:{n:'Mario Kart World',c:'MK World',pts:[15,12,10,9,9,8,8,7,7,6,6,6,5,5,5,4,4,4,3,3,3,2,2,1]}};
 let cfg={game:'mk8'};const GM=()=>GAMES[cfg.game]?cfg.game:'mk8';const PT=()=>GAMES[draft?.game]?.pts||GAMES[GM()].pts;const GPN=4;
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const COLORS=['#e3342b','#1f6fe0','#14995a','#e8920c','#8a3fd1','#d93a8a','#0f9bb0','#4f5866','#7a4a1e','#c9b20a'];
@@ -393,6 +395,10 @@ function vHist(){
 
 function newDraft(mode){const c=comps.find(c=>c.type==='copa'&&compState(c).live);return{mode:mode||'gp',game:GM(),date:today(),track:'',cup:'',tracks:Array(GPN).fill(''),cc:'150cc',rows:{},comp:c?c.id:''}}
 function nextFree(k){const used=new Set(Object.values(draft.rows).filter(x=>x.on).map(x=>k<0?x.pos:x.ps?.[k]));const P=PT();for(let i=1;i<=P.length;i++)if(!used.has(i))return i;return 0}
+const gCups=()=>GAMES[draft?.game]?.cups||[];
+function trackPick(val,k){const cups=gCups(),all=cups.flatMap(c=>c[1]),free=draft.free?.includes(k);
+  if(!cups.length||free)return `<input type="text" list="tl" data-trk="${k}" value="${esc(val)}" placeholder="Circuito" autocomplete="off">`;
+  return `<select data-trksel="${k}"><option value="">${k<0?'Elige circuito':'–'}</option>${val&&!all.includes(val)?`<option selected>${esc(val)}</option>`:''}${cups.map(([c,ts])=>`<optgroup label="${esc(c)}">${ts.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}<option value="__otro">Otro (escribirlo)…</option></select>`}
 function vNueva(){
   if(!canWrite)return `<h2>Nueva carrera</h2><div class="note err">Solo puedes ver los datos.</div>`;
   if(!draft)draft=newDraft();const gp=draft.mode==='gp',P=PT(),gname=GAMES[draft.game]?.c||'';
@@ -404,12 +410,14 @@ function vNueva(){
   let h=`<h2>${editing?(gp?'Editar Gran Premio':'Editar carrera'):(gp?'Nuevo Gran Premio':'Carrera suelta')}</h2>`;
   if(!editing)h+=`<div class="seg" role="group" aria-label="Formato">${[['gp','Gran Premio'],['one','Carrera suelta']].map(([k,t])=>`<button class="chip" data-mode="${k}" aria-pressed="${draft.mode===k}">${t}</button>`).join('')}</div>`;
   h+=`<div class="grid2"><label class="f">Fecha<input type="date" id="dDate" value="${esc(draft.date)}"></label>
-  ${gp?`<label class="f">Copa del juego<input type="text" id="dCup" list="cl" placeholder="Ej.: Copa Estrella" value="${esc(draft.cup)}" autocomplete="off"></label>`:`<label class="f">Circuito<input type="text" id="dTrack" list="tl" placeholder="Ej.: Circuito del volcán" value="${esc(draft.track)}" autocomplete="off"></label>`}
+  ${gp?(gCups().length?`<label class="f">Copa del juego<select id="dCupS"><option value="">A mano (elige los circuitos)</option>${gCups().map(([c])=>`<option ${c===draft.cup?'selected':''}>${esc(c)}</option>`).join('')}</select></label>${gCups().some(([c])=>c===draft.cup)?'':`<label class="f">Nombre del GP (opcional)<input type="text" id="dCup" list="cl" placeholder="Ej.: GP de los viernes" value="${esc(draft.cup)}" autocomplete="off"></label>`}`
+    :`<label class="f">Copa del juego<input type="text" id="dCup" list="cl" placeholder="Ej.: Copa Estrella" value="${esc(draft.cup)}" autocomplete="off"></label>`)
+    :`<label class="f">Circuito${trackPick(draft.track,-1)}</label>`}
   ${(()=>{const ac=comps.filter(c=>c.type==='copa'&&(compState(c).live||c.id===draft.comp));return ac.length&&!draft.warm?`<label class="f">¿Cuenta para una copa?<select id="dComp"><option value="">No, va suelto</option>${ac.map(c=>`<option value="${esc(c.id)}" ${c.id===draft.comp?'selected':''}>${esc(c.name)} (${units(compRaces(c))}${c.n>0?'/'+c.n:''} GP)</option>`).join('')}</select></label>`:''})()}
   <label class="f">Cilindrada<select id="dCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===draft.cc?'selected':''}>${c}</option>`).join('')}</select></label>
   ${gp?`<label class="f">Carreras del GP<select id="dNr">${[...new Set([2,3,4,5,6,8,draft.tracks.length])].sort((a,b)=>a-b).map(n=>`<option ${n===draft.tracks.length?'selected':''}>${n}</option>`).join('')}</select></label>`:''}</div>`;
   h+=`<button class="chip warm" id="dWarm" aria-pressed="${!!draft.warm}">${draft.warm?'✓ ':''}Calentamiento: se apunta pero no puntúa en nada</button>`;
-  if(gp)h+=`<details class="trks"${draft.tracks.some(Boolean)?' open':''}><summary>Circuitos (opcional)</summary><div class="grid2">${draft.tracks.map((t,k)=>`<label class="f">Carrera ${k+1}<input type="text" list="tl" data-trk="${k}" value="${esc(t)}" autocomplete="off"></label>`).join('')}</div></details>`;
+  if(gp)h+=`<div class="row" style="justify-content:space-between;margin:16px 0 4px"><h3 style="margin:0">Circuitos</h3>${gCups().length?'<button class="btn alt sm" id="dRnd">🎲 Al azar</button>':''}</div><div class="grid2">${draft.tracks.map((t,k)=>`<label class="f">Carrera ${k+1}${trackPick(t,k)}</label>`).join('')}</div>`;
   h+=`<datalist id="tl">${tracks.map(t=>`<option value="${esc(t)}">`).join('')}</datalist><datalist id="cl">${cups.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <datalist id="vl">${allV.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h3 style="margin:0">¿Quién ha corrido?</h3>${races.length&&!editing?'<button class="btn alt sm" id="copyLast">Los mismos de la última</button>':''}</div>`;
@@ -690,6 +698,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.tog){const r=draft.rows[t.dataset.tog]??={};r.on=!r.on;if(r.on&&!r.v){const vs=mostUsed(vstats(races,t.dataset.tog));if(vs)r.v=vs.name}
     if(r.on){r.on=false;if(draft.mode==='gp'){r.ps=r.ps||[];for(let k=0;k<draft.tracks.length;k++)if(!r.ps[k])r.ps[k]=nextFree(k)}else if(!r.pos)r.pos=nextFree(-1);r.on=true}render();return}
   if(t.dataset.mode){if(draft.mode!==t.dataset.mode){const rows=draft.rows;draft.mode=t.dataset.mode;for(const r of Object.values(rows))if(r.on){r.on=false;if(draft.mode==='gp'){r.ps=r.ps||[];for(let k=0;k<draft.tracks.length;k++)if(!r.ps[k])r.ps[k]=nextFree(k)}else if(!r.pos)r.pos=nextFree(-1);r.on=true}}render();return}
+  if(t.id==='dRnd'){const all=gCups().flatMap(c=>c[1]).sort(()=>Math.random()-.5);draft.tracks=draft.tracks.map((_,k)=>all[k]);draft.free=[];if(gCups().some(([c])=>c===draft.cup))draft.cup='';render();toast('Circuitos sorteados');return}
   if(t.id==='dWarm'){draft.warm=!draft.warm;render();return}
   if(t.id==='medOk'){markMedSeen();render();return}
   if(t.dataset.gview){histP='';show('historial');return}
@@ -739,9 +748,11 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.dataset.gpos){const r=draft.rows[t.dataset.gpos];(r.ps??=[])[+t.dataset.k]=+t.value||0;render()}
   else if(t.id==='dNr'){const n=+t.value;draft.tracks=Array.from({length:n},(_,k)=>draft.tracks[k]||'');for(const r of Object.values(draft.rows)){r.ps=(r.ps||[]).slice(0,n);if(r.on)for(let k=0;k<n;k++)if(!r.ps[k]){r.on=false;r.ps[k]=nextFree(k);r.on=true}}render()}
   else if(t.id==='cfgGame'){if(!isAdmin())return;db.staff('cfg/liga','set',{game:t.value}).then(()=>toast('Juego cambiado a '+GAMES[t.value].n),adminFail)}
+  else if(t.id==='dCupS'){const c=gCups().find(([c])=>c===t.value);draft.cup=t.value;draft.free=[];if(c){const n=Math.max(draft.tracks.length,c[1].length);draft.tracks=Array.from({length:n},(_,k)=>c[1][k]||draft.tracks[k]||'')}else draft.cup='';render()}
+  else if(t.dataset.trksel){const k=+t.dataset.trksel;if(t.value==='__otro'){(draft.free??=[]).push(k);if(k<0)draft.track='';else draft.tracks[k]='';render();document.querySelector(`[data-trk="${k}"]`)?.focus()}else{if(k<0)draft.track=t.value;else{draft.tracks[k]=t.value;const c=gCups().find(([c])=>c===draft.cup);if(c&&c[1][k]!==t.value){draft.cup='';render()}}}}
   else if(t.id==='dCc')draft.cc=t.value;else if(t.id==='dComp')draft.comp=t.value;else if(t.id==='dDate')draft.date=t.value});
 document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
-  if(t.id==='dTrack')draft.track=t.value;else if(t.id==='dCup')draft.cup=t.value;else if(t.dataset.trk)draft.tracks[+t.dataset.trk]=t.value;else if(t.dataset.veh)draft.rows[t.dataset.veh].v=t.value});
+  if(t.id==='dTrack')draft.track=t.value;else if(t.id==='dCup')draft.cup=t.value;else if(t.dataset.trk){const k=+t.dataset.trk;if(k<0)draft.track=t.value;else draft.tracks[k]=t.value}else if(t.dataset.veh)draft.rows[t.dataset.veh].v=t.value});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
