@@ -57,6 +57,26 @@ service cloud.firestore {
       allow update: if liga(l) && okRace() && staff(l, id);
       allow delete: if liga(l) && staff(l, id);
     }
+    // Partida en directo: la monta cualquiera; cada jugador escribe su parte en e/{jugador}.
+    // En el resultado final (state 'final') solo admin o coadmin pueden cambiar nada.
+    function okLive() {
+      return d().keys().hasOnly(['by', 'at', 'kind', 'comp', 'fmt', 'cup', 'tracks', 'cc', 'date', 'game', 'players', 'state'])
+        && d().players is list && d().players.size() <= 24 && d().tracks is list && d().tracks.size() <= 16
+        && d().state in ['open', 'final'];
+    }
+    match /ligas/{l}/live/{sid} {
+      allow read: if liga(l);
+      allow create: if liga(l) && okLive() && d().state == 'open';
+      allow update: if liga(l) && okLive() && (resource.data.state == 'open' || staff(l, sid));
+      allow delete: if liga(l);
+      match /e/{pid} {
+        allow read: if liga(l);
+        allow create, update: if liga(l) && d().keys().hasOnly(['ps', 'ch', 'v', 'w', 'g', 'at'])
+          && d().ps is list && d().ps.size() <= 16
+          && (getAfter(/databases/$(database)/documents/ligas/$(l)/live/$(sid)).data.state == 'open' || staff(l, pid));
+        allow delete: if liga(l);
+      }
+    }
     // Ajustes de la liga (juego): solo el admin
     match /ligas/{l}/cfg/{id} {
       allow read: if liga(l);

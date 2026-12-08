@@ -98,6 +98,17 @@ details.trks{margin:10px 0 0}details.trks summary{cursor:pointer;font-weight:700
 .race.gp{border-color:var(--red)}
 .news{margin-bottom:12px}.note.news ul{list-style:none;padding:0;margin:6px 0 10px}.note.news li{display:flex;align-items:center;gap:6px;padding:2px 0}
 .cupl{margin:4px 0 0;padding:10px 14px 10px 34px;background:var(--card);border:3px solid var(--line);border-radius:14px;font-weight:700;line-height:1.7}
+.wz{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.wzs{display:flex;align-items:center;gap:10px;background:var(--card);border:3px solid var(--line);border-radius:14px;padding:10px 12px;text-align:start;width:100%;font:inherit;color:inherit}
+.wzs .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--bg);font-weight:800;flex:none}
+.wzs.done .n{background:var(--green);color:#fff}.wzs.done .mid{flex:1;min-width:0}.wzs.done .mid span{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wzs.todo{opacity:.5;box-shadow:none}.wzs.cur{display:block;border-color:var(--red);box-shadow:0 4px 0 var(--red)}.wzs.cur .n{background:var(--red);color:#fff}.wzb{margin-top:10px}
+.opts{display:grid;gap:8px}.opts.two{grid-template-columns:1fr 1fr}
+.opt{display:flex;flex-direction:column;gap:2px;text-align:start;background:var(--bg);border:3px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;color:inherit;min-height:56px}
+.opt span{font-size:13px;color:var(--mute)}.opt.on{border-color:var(--red);background:light-dark(#fff0ee,#3a1730)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip.pl{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px}.chip.pl .av{width:30px;height:30px;font-size:14px}.chip.pl[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.tag.live{background:var(--red);animation:blink 1.6s infinite}@keyframes blink{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.tag.live{animation:none}}
+.lrow{flex-direction:column;align-items:stretch}.lrow .gpr{margin-top:8px}.livec{border-color:var(--red)!important}
 .chip.warm{margin:12px 0 0;width:100%;min-height:42px;white-space:normal;text-align:start}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
@@ -246,9 +257,16 @@ const FB = "https://www.gstatic.com/firebasejs/13.4.0/";
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MK8CUPS=[["Copa Champiñón",["Estadio Mario Kart","Parque Acuático","Barranco Goloso","Ruinas Don Pisotón"]],["Copa Flor",["Circuito Mario","Puerto Toad","Mansión Retorcida","Cataratas Shy Guy"]],["Copa Estrella",["Aeropuerto Soleado","Cala Delfín","Electródomo","Cumbre Wario"]],["Copa Especial",["Ruta Celeste","Dunas Huesitos","Castillo de Bowser","Senda Arco Iris"]],["Copa Caparazón",["Wii Pradera Mu-Mu","GBA Circuito Mario","DS Playa Cheep Cheep","N64 Autopista Toad"]],["Copa Plátano",["GCN Desierto Seco-Seco","SNES Prado Rosquilla 3","N64 Pista Real","3DS Jungla DK"]],["Copa Hoja",["DS Estadio Wario","GCN Tierra Sorbete","3DS Autopista Musical","N64 Valle de Yoshi"]],["Copa Centella",["DS Reloj TicTac","3DS Tuberías Planta Piraña","Wii Volcán Gruñón","N64 Senda Arco Iris"]],["Copa Huevo",["GCN Circuito Yoshi","Estadio Excitebike","Ruta Dragón","Ciudad Muda"]],["Copa Trifuerza",["Wii Mina de Wario","SNES Senda Arco Iris","Base Polar","Circuito de Hyrule"]],["Copa Animal",["GCN Parque Bebé","GBA Tierra de Queso","Bosque Mágico","Animal Crossing"]],["Copa Campana",["3DS Ciudad Koopa","GBA Ruta Listón","Metro Campana","Gran Azul"]],["Copa Turbo Dorada",["Tour Bulevares de París","3DS Circuito Toad","N64 Monte Chocolate","Wii Centro Cocotero"]],["Copa Felina Fortuna",["Tour Circuito Tokio","DS Colinas Champión","GBA Jardín Celeste","Mansión Ninja"]],["Copa Nabo",["Tour Visita a Nueva York","SNES Circuito Mario 3","N64 Desierto Kalimari","DS Pinball Waluigi"]],["Copa Hélice",["Tour Sídney sin Pausa","GBA Tierra Nevada","Wii Barranco Champiñón","Cielos Helados"]],["Copa Roca",["Tour Ronda por Londres","GBA Lago de Boo","3DS Montaña Riqui-Roque","Wii Camino Forestal"]],["Copa Luna",["Tour Berlín de Vértigo","DS Jardín de Peach","Aldea de los Regalos","3DS Senda Arco Iris"]],["Copa Fruta",["Tour Ámsterdam Acelerada","GBA Parque de la Riviera","Wii Cumbre DK","Isla Yoshi"]],["Copa Bumerán",["Tour Atardecer en Bangkok","DS Circuito Mario","GCN Estadio Waluigi","Tour Acelerón en Singapur"]],["Copa Pluma",["Tour Periplo Ateniense","GCN Crucero Daisy","Wii Circuito Luz de Luna","Bañódromo"]],["Copa Cereza",["Tour A Tope en Los Ángeles","GBA Reserva Natural del Poniente","Wii Colina de Koopa","Tour Vuelta por Vancouver"]],["Copa Bellota",["Tour Roma Bajo la Luna","GCN Montaña DK","Wii Circuito de Daisy","Ruinas Planta Piraña"]],["Copa Picos",["Tour Paseo por Madrid","3DS Glaciar de Rosalina","SNES Castillo de Bowser 3","Wii Senda Arco Iris"]]];
-// Copas y circuitos del juego (nombres en español de 3DJuegos). MK World: de momento se escriben a mano.
-const GAMES={mk8:{cups:MK8CUPS,n:'Mario Kart 8 Deluxe',c:'MK8 Deluxe',pts:[15,12,10,9,8,7,6,5,4,3,2,1]},mkw:{n:'Mario Kart World',c:'MK World',pts:[15,12,10,9,9,8,8,7,7,6,6,6,5,5,5,4,4,4,3,3,3,2,2,1]}};
+// Piezas de MK8 Deluxe (nombres en español de guiasnintendo.com; los del Pase de pistas extras, de memoria: se pueden escribir a mano con «Otro»)
+const MK8PARTS={
+ch:['Mario','Luigi','Peach','Daisy','Estela','Mario Tanuki','Peach Felina','Yoshi','Toad','Koopa','Shy Guy','Lakitu','Toadette','Rey Boo','Bebé Mario','Bebé Luigi','Bebé Peach','Bebé Daisy','Bebé Estela','Mario de metal','Peach de oro rosa','Mario Dorado','Wario','Waluigi','Donkey Kong','Bowser','Huesitos','Bowsitos','Bowsy','Larry','Lemmy','Iggy','Roy','Morton','Ludwig','Wendy','Inkling chica','Inkling chico','Link','Aldeano','Aldeana','Canela','Mii','Birdo','Peachette','Petey Piraña','Floruga','Kamek','Diddy Kong','Funky Kong','Pauline'],
+v:['Kart estándar','Turbocarroza','Pandillero','Autonave','Rayo GTI','Tubiturbo','Deportivo','Bólido P','Insecturbo','Zapatículo','Relámpago 1','Mininomóvil','Subacuauto','Helikoopa','Tribólido','Mach 8','Marchimotas GTI','Kart Tanuki','Dorado','GLA','W 25 Flecha de plata','300 SL Roadster','Blue Falcon','Moto estándar','Cicloneta','Moto Bala','Tornado','Torbellino','Chiquimoto','Llama Fugaz','Moto Yoshi','Mototerreno','Cibermoto','Motorreactor','Trimoto calavera','Moto Hyliana','Quad estándar','Calaquad','Floruquad','Quad Osito'],
+w:['Normal','Normal azul','Todoterreno','Todoterreno cítrico','Pequeño','Pequeño cian','Liso','Liso morado','Metálico','Botón','Rally','Rally blanco','Esponja','Madera','Acolchado','Clásico','Clásico rojo','Dorado','GLA','Leaf','Trifuerza'],
+g:['Superala','Ala Ardigordi','Ala Nubes','Ala Wario','Ala Flor','Planeador','Parapente','Ala Papel','Paracaídas','Cometa Bowser','Parasol Peach','Parapente MKTV','Ala Hyliana','Dorada']};
+const PARTN={ch:'Personaje',v:'Vehículo',w:'Ruedas',g:'Parapente'};
+const MK8CUPS=[["Copa Champiñón",["Estadio Mario Kart","Parque Acuático","Barranco Goloso","Ruinas Roca Picuda"]],["Copa Flor",["Circuito Mario","Puerto Toad","Mansión Retorcida","Cataratas Shy Guy"]],["Copa Estrella",["Aeropuerto Soleado","Cala Delfín","Discoestadio","Cumbre Wario"]],["Copa Especial",["Ruta Celeste","Dunas Huesitos","Castillo de Bowser","Senda Arco Iris"]],["Copa Caparazón",["Wii Pradera Mu-Mu","GBA Circuito Mario","DS Playa Cheep Cheep","N64 Autopista Toad"]],["Copa Plátano",["GCN Desierto Seco-Seco","SNES Prado Rosquilla 3","N64 Pista Real","3DS Jungla DK"]],["Copa Hoja",["DS Estadio Wario","GCN Tierra Sorbete","3DS Circuito Musical","N64 Valle de Yoshi"]],["Copa Centella",["DS Reloj TicTac","3DS Tuberías Planta Piraña","Wii Volcán Gruñón","N64 Senda Arco Iris"]],["Copa Huevo",["GCN Circuito Yoshi","Estadio Excitebike","Ruta Dragón","Mute City"]],["Copa Trifuerza",["Wii Mina de Wario","SNES Senda Arco Iris","Base Polar","Circuito de Hyrule"]],["Copa Crossing",["GCN Parque Bebé","GBA Tierra de Queso","Bosque Mágico","Animal Crossing"]],["Copa Campana",["3DS Ciudad Koopa","GBA Ruta del Lazo","Estación Tilín-Tolón","Big Blue"]],["Copa Turbo Dorada",["Tour Bulevares de París","3DS Circuito Toad","N64 Monte Chocolate","Wii Centro Cocotero"]],["Copa Felina Fortuna",["Tour Circuito Tokio","DS Colinas Champiñón","GBA Jardín Celeste","Mansión Ninja"]],["Copa Nabo",["Tour Visita a Nueva York","SNES Circuito Mario 3","N64 Desierto Kalimari","DS Pinball Waluigi"]],["Copa Helicóptero",["Tour Sídney sin Pausa","GBA Tierra Nevada","Wii Barranco Champiñón","Cielos Helados"]],["Copa Roca",["Tour Ronda por Londres","GBA Lago de Boo","3DS Montaña Riqui-Roque","Wii Camino Forestal"]],["Copa Luna",["Tour Berlín de Vértigo","DS Jardín de Peach","Aldea de los Regalos","3DS Senda Arco Iris"]],["Copa Fruta",["Tour Derrapes en Ámsterdam","GBA Parque de la Riviera","Wii Cumbre DK","Isla Yoshi"]],["Copa Bumerán",["Tour Atardecer en Bangkok","DS Circuito Mario","GCN Estadio Waluigi","Tour Acelerón en Singapur"]],["Copa Pluma",["Tour Periplo Ateniense","GCN Crucero Daisy","Wii Circuito Luz de Luna","Bañódromo"]],["Copa Cereza",["Tour A Tope en Los Ángeles","GBA Reserva Natural del Poniente","Wii Colina de Koopa","Tour Vuelta por Vancouver"]],["Copa Bellota",["Tour Roma Bajo la Luna","GCN Montaña DK","Wii Circuito de Daisy","Ruinas Planta Piraña"]],["Copa Pinchos",["Tour Paseo por Madrid","3DS Glaciar de Rosalina","SNES Castillo de Bowser 3","Wii Senda Arco Iris"]]];
+// Copas y circuitos del juego (nombres en español de España; revisados con MarioWiki y 3DJuegos). MK World: de momento se escriben a mano.
+const GAMES={mk8:{cups:MK8CUPS,parts:MK8PARTS,n:'Mario Kart 8 Deluxe',c:'MK8 Deluxe',pts:[15,12,10,9,8,7,6,5,4,3,2,1]},mkw:{n:'Mario Kart World',c:'MK World',pts:[15,12,10,9,9,8,8,7,7,6,6,6,5,5,5,4,4,4,3,3,3,2,2,1]}};
 let cfg={game:'mk8'};const GM=()=>GAMES[cfg.game]?cfg.game:'mk8';const PT=()=>GAMES[draft?.game]?.pts||GAMES[GM()].pts;const GPN=4;
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const COLORS=['#e3342b','#1f6fe0','#14995a','#e8920c','#8a3fd1','#d93a8a','#0f9bb0','#4f5866','#7a4a1e','#c9b20a'];
@@ -305,7 +323,7 @@ const myPlayer=()=>myId&&players[myId]||null;
 function inPer(r,p){const[y,m]=ymd(r.date);if(p.kind==='year')return y===p.year;if(p.kind==='month')return y===p.year&&m===p.month;return true}
 // Gran Premio: varias carreras (normalmente 4) con el mismo gp; gana quien más puntos suma
 const gpSort=g=>[...g].sort((a,b)=>(a.gpn||0)-(b.gpn||0)||(a.createdAt||0)-(b.createdAt||0));
-function gpTable(g){g=gpSort(g);const t={};g.forEach((r,k)=>{for(const x of r.results||[]){const o=t[x.p]??={id:x.p,pts:0,ps:Array(g.length).fill(0),v:x.v||''};o.pts+=x.pts||0;o.ps[k]=x.pos}});
+function gpTable(g){g=gpSort(g);const t={};g.forEach((r,k)=>{for(const x of r.results||[]){const o=t[x.p]??={id:x.p,pts:0,ps:Array(g.length).fill(0),v:[x.ch,x.v].filter(Boolean).join(' · ')};o.pts+=x.pts||0;o.ps[k]=x.pos}});
   return Object.values(t).sort((a,b)=>b.pts-a.pts||(a.ps.at(-1)||99)-(b.ps.at(-1)||99))}
 function gpGroups(rs){const m={};for(const r of rs)if(r.gp)(m[r.gp]??=[]).push(r);return m}
 const units=rs=>new Set(rs.map(r=>r.gp||r.id)).size;
@@ -364,7 +382,7 @@ function vTabla(){
 const MV='copachampinon.medvistas';let medSeen=null;try{medSeen=JSON.parse(localStorage.getItem(MV)||'null')}catch{}
 function medNow(){const o={};for(const p of Object.values(players))if(!isGuest(p.id))o[p.id]=medals(p.id).filter(m=>m.ok&&!m.live).map(m=>m.n+(m.c?' ×'+m.c:''));return o}
 function markMedSeen(){medSeen=medNow();try{localStorage.setItem(MV,JSON.stringify(medSeen))}catch{}}
-function newsCard(){let h='';const G=gpGroups(races),last=races.find(r=>r.gp);
+function newsCard(){let h='';const L=curLive();if(L)h+=`<button class="li news livec" data-v="nueva"><span class="av" style="background:#e3342b">●</span><span class="mid"><div class="t">${L.state==='final'?'Resultado pendiente de guardar':'¡Partida en directo!'}</div><div class="s">${esc(L.fmt==='cup'?L.cup||'Copa':L.tracks.length+' pistas')} · ${L.players.length} jugador${L.players.length===1?'':'es'} · toca para apuntar lo tuyo</div></span></button>`;const G=gpGroups(races),last=races.find(r=>r.gp);
   if(last){const t=gpTable(G[last.gp]),w=t[0];if(w)h+=`<button class="li news" data-gview="${esc(last.gp)}">${av(w.id)}<span class="mid"><div class="s">Último Gran Premio · ${fmtDate(last.date)}</div><div class="t">${esc(last.cup||'Gran Premio')}: gana ${esc(pname(w.id))}</div><div class="s">${t.slice(1,3).map((o,i)=>(i+2)+'º '+esc(pname(o.id))+' '+o.pts).join(' · ')}</div></span><span class="big">${w.pts}<small>puntos</small></span></button>`}
   if(!races.length||!Object.keys(players).length)return h;
   const now=medNow();if(!medSeen){medSeen=now;try{localStorage.setItem(MV,JSON.stringify(now))}catch{}return h}
@@ -388,7 +406,7 @@ function vHist(){
       <ol>${t.map((o,i)=>`<li><span class="p">${i+1}º</span><span class="dot" style="background:${esc(pcol(o.id))}"></span><span>${esc(pname(o.id))}</span><span class="v">${esc(o.v)}</span><span class="form" aria-label="Puestos: ${o.ps.join(', ')}">${o.ps.map(p=>`<b class="p${p}">${p||'–'}</b>`).join('')}</span><span class="x">${o.pts}</span></li>`).join('')}</ol>
       ${isStaff()?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-gedit="${esc(gid)}">Editar GP</button><button class="btn alt sm" data-gdel="${esc(gid)}">${armed===gid?'¿Seguro? Pulsa otra vez':'Borrar GP'}</button></div>`:''}</div>`;continue}
     const res=[...(r.results||[])].sort((a,b)=>a.pos-b.pos);
-    h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}${cname(r)}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc(x.v||'')}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
+    h+=`<div class="race"><div class="h"><b>${esc(r.track||'Carrera')}</b><span class="pv">${fmtDate(r.date)}${r.cc?' · '+esc(r.cc):''}${cname(r)}</span></div><ol>${res.map(x=>`<li><span class="p">${x.pos}º</span><span class="dot" style="background:${esc(pcol(x.p))}"></span><span>${esc(pname(x.p))}</span><span class="v">${esc([x.ch,x.v].filter(Boolean).join(' · '))}</span><span class="x">+${x.pts}</span></li>`).join('')}</ol>
     ${isStaff()?`<div class="row" style="margin-top:8px"><button class="btn alt sm" data-edit="${esc(r.id)}">Editar</button><button class="btn alt sm" data-del="${esc(r.id)}">${armed===r.id?'¿Seguro? Pulsa otra vez':'Borrar'}</button></div>`:''}</div>`}
   if(it.length&&!isStaff())h+=`<p class="pv" style="white-space:normal;text-align:center">¿Hay algún error? El admin puede corregirlo o borrarlo.</p>`;
   if(items.length>histN)h+=`<button class="btn alt" id="more" style="width:100%">Ver más</button>`;
@@ -458,6 +476,7 @@ function vRecords(){
     <div class="kpi"><div class="k">Racha de victorias</div><div class="v">${streak.n}</div><div class="d">${streak.id?esc(pname(streak.id)):'–'}</div></div>
     ${mg&&mg.gw?`<div class="kpi"><div class="k">Más GP ganados</div><div class="v">${mg.gw}</div><div class="d">${esc(pname(mg.id))}</div></div>`:''}
     <div class="kpi"><div class="k">Más carreras</div><div class="v">${mn.n}</div><div class="d">${esc(pname(mn.id))}</div></div>
+    ${(()=>{const c={};for(const r of races)for(const x of r.results||[])if(x.ch)c[x.ch]=(c[x.ch]||0)+1;const t=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return t?`<div class="kpi"><div class="k">Personaje más elegido</div><div class="v">${esc(t[0])}</div><div class="d">${t[1]} carreras</div></div>`:''})()}
     ${mu?`<div class="kpi"><div class="k">Vehículo más usado</div><div class="v">${esc(mu.name)}</div><div class="d">${mu.n} carreras</div></div>`:''}
     ${mv&&mv.w?`<div class="kpi"><div class="k">Vehículo más ganador</div><div class="v">${esc(mv.name)}</div><div class="d">${mv.w} victorias</div></div>`:''}</div>`;
     const vit=Object.values(players).filter(p=>!isGuest(p.id)).map(p=>{const ms=medals(p.id).filter(m=>m.ok&&!m.live);return{id:p.id,s:medScore(ms),n:ms.length,g:ms.filter(m=>m.t===1).length}}).filter(x=>x.n).sort((a,b)=>b.s-a.s||b.g-a.g);
@@ -491,7 +510,7 @@ function vPilotos(){
   return h}
 
 function profile(id){
-  const p=players[id];if(!p)return;const rs=races.filter(r=>(r.results||[]).some(x=>x.p===id));const wu=units(allRaces.filter(r=>r.warm&&(r.results||[]).some(x=>x.p===id)));
+  const p=players[id];if(!p)return;const rs=races.filter(r=>(r.results||[]).some(x=>x.p===id));const wu=units(allRaces.filter(r=>r.warm&&(r.results||[]).some(x=>x.p===id)));const chc={};for(const r of rs){const x=r.results.find(x=>x.p===id);if(x?.ch)chc[x.ch]=(chc[x.ch]||0)+1}const favCh=Object.entries(chc).sort((a,b)=>b[1]-a[1])[0];
   const o=standings(races).find(x=>x.id===id),vs=vstats(races,id),mu=mostUsed(vs),bv=bestV(vs),me=myPlayer();
   const yrs=years().map(y=>{const s=standings(races.filter(r=>ymd(r.date)[0]===y)),i=s.findIndex(x=>x.id===id);return i<0?null:{y,pts:s[i].pts,rank:i+1,n:s[i].n}}).filter(Boolean);
   let h=`<div class="row" style="justify-content:space-between"><div class="row">${av(id,1)}<div><h2 style="margin:0">${esc(pname(id))}</h2><div class="pv">${me&&me.id===id?'Tu perfil · ':''}${esc(ROLES[roleOf(id)])}${notas[id]?.alias?' · se llama '+esc(p.name):''}</div></div></div><button class="btn alt sm" id="close">Cerrar</button></div>
@@ -499,6 +518,7 @@ function profile(id){
   <div class="kpi"><div class="k">Victorias</div><div class="v">${o?o.w:0}</div><div class="d">${o?o.pod+' podios en '+o.n+' carreras':'–'}</div></div>
   <div class="kpi"><div class="k">Grandes Premios ganados</div><div class="v">${o?o.gw:0}</div><div class="d">${o?'de '+o.g+' jugados':'–'}${wu?' · '+wu+' calentamiento'+(wu>1?'s':''):''}</div></div>
   <div class="kpi"><div class="k">Vehículo más usado</div><div class="v">${mu?esc(mu.name):'–'}</div><div class="d">${mu?mu.n+' carreras':''}</div></div>
+  ${favCh?`<div class="kpi"><div class="k">Personaje favorito</div><div class="v">${esc(favCh[0])}</div><div class="d">${favCh[1]} carreras</div></div>`:''}
   <div class="kpi"><div class="k">Con el que mejor corre</div><div class="v">${bv?esc(bv.name):'–'}</div><div class="d">${bv?avg(bv.pts,bv.n)+' pts de media · '+avg(bv.ps,bv.n)+'º':''}</div></div></div>`;
   if(!isGuest(id)){const ms=medals(id),ok=ms.filter(m=>m.ok),pend=ms.filter(m=>!m.ok).sort((a,b)=>(b.pr?b.pr[0]/b.pr[1]:0)-(a.pr?a.pr[0]/a.pr[1]:0));
     const others=Object.values(players).filter(p=>!isGuest(p.id)),have={};for(const p of others)for(const m of medals(p.id))if(m.ok)have[m.n]=(have[m.n]||0)+1;
@@ -518,6 +538,130 @@ function profile(id){
   if(notas[id]?.nota)h=h.replace('<div class="cards"',`<div class="note" style="margin-top:12px">Tu nota: ${esc(notas[id].nota)}</div><div class="cards"`);
   $('#sheetIn').innerHTML=h;$('#sheet').hidden=false;$('#sheet').dataset.id=id}
 
+
+// ===== Partida en directo =====
+// Una partida vive en ligas/{código}/live/{id} y cada jugador escribe lo suyo en live/{id}/e/{jugador},
+// así varios móviles apuntan a la vez sin pisarse. Al guardar se convierte en carreras normales.
+let liveS=[],liveE={},liveSub=null,liveSid='',wz=null;const liveOpen=new Set();
+const curLive=()=>liveS[0]||null;
+const lParts=g=>GAMES[g]?.parts||null;
+function lPick(kind,val,attrs,list){list=list||[];const other=val&&!list.includes(val);
+  if(!list.length)return `<input type="text" ${attrs} value="${esc(val||'')}" placeholder="${esc(PARTN[kind]||'Circuito')}" autocomplete="off">`;
+  return `<select ${attrs}><option value="">–</option>${other?`<option selected>${esc(val)}</option>`:''}${list.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}<option value="__otro">Otro (escribirlo)…</option></select>`}
+function trkPickW(val,k){const cups=GAMES[GM()].cups||[],all=cups.flatMap(c=>c[1]);
+  if(!cups.length||wz.free?.includes(k))return `<input type="text" data-wtrk="${k}" value="${esc(val)}" placeholder="Circuito" autocomplete="off">`;
+  return `<select data-wtrksel="${k}"><option value="">Elige circuito</option>${val&&!all.includes(val)?`<option selected>${esc(val)}</option>`:''}${cups.map(([c,ts])=>`<optgroup label="${esc(c)}">${ts.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}<option value="__otro">Otro (escribirlo)…</option></select>`}
+function lastCombo(pid){for(const r of allRaces){const x=(r.results||[]).find(x=>x.p===pid);if(x&&(x.ch||x.v))return{ch:x.ch||'',v:x.v||'',w:x.w||'',g:x.g||''}}return{ch:'',v:'',w:'',g:''}}
+const KIND={torneo:'Torneo',warm:'Calentamiento',libre:'Partida libre'};
+
+// --- Asistente por pasos ---
+function newWz(){const c=comps.find(c=>compState(c).live);return{step:0,kind:'',comp:'',fmt:'',cup:'',tracks:[],free:[],custom:false,cc:'150cc',date:today(),players:myId&&players[myId]?[myId]:[]}}
+function wzSteps(){return wz.kind==='torneo'?['kind','comp','fmt','det','ply']:['kind','fmt','det','ply']}
+function wzSum(k){const c=compById(wz.comp);
+  if(k==='kind')return KIND[wz.kind];if(k==='comp')return c?tipo(c)+': '+c.name:'';
+  if(k==='fmt')return wz.fmt==='cup'?(wz.cup||'Copa sin nombre')+' · '+wz.tracks.filter(Boolean).join(', '):wz.tracks.length+' pista'+(wz.tracks.length>1?'s':'')+' suelta'+(wz.tracks.length>1?'s':'')+': '+wz.tracks.join(', ');
+  if(k==='det')return fmtDate(wz.date)+' · '+wz.cc;return ''}
+function vWizard(){if(!wz)wz=newWz();const S=wzSteps(),cur=S[wz.step];
+  let h=`<h2>Nueva partida</h2><p class="pv" style="white-space:normal">Prepáralo aquí y luego cada uno apunta lo suyo desde su móvil.</p><div class="wz">`;
+  S.forEach((k,i)=>{const title=['¿Qué vais a jugar?','¿Qué torneo?','¿Copa o pistas sueltas?','Fecha y cilindrada','¿Quién juega?'][['kind','comp','fmt','det','ply'].indexOf(k)];
+    if(i<wz.step){h+=`<button class="wzs done" data-wstep="${i}"><span class="n">✓</span><span class="mid"><b>${title}</b><span>${esc(wzSum(k))}</span></span><span class="pv">Cambiar</span></button>`;return}
+    if(i>wz.step){h+=`<div class="wzs todo"><span class="n">${i+1}</span><b>${title}</b></div>`;return}
+    h+=`<div class="wzs cur"><div class="row" style="gap:10px"><span class="n">${i+1}</span><b>${title}</b></div><div class="wzb">${wzBody(k)}</div></div>`});
+  return h+'</div>'}
+function wzBody(k){const cups=GAMES[GM()].cups||[];
+  if(k==='kind')return `<div class="opts">${[['torneo','🏆 Torneo','Cuenta para una liga o copa'],['warm','🔥 Calentamiento','Se apunta, pero no da puntos en nada'],['libre','🏁 Partida libre','Cuenta para la general, sin torneo']].map(([v,t,d])=>`<button class="opt${wz.kind===v?' on':''}" data-wkind="${v}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+  if(k==='comp'){const live=comps.filter(c=>compState(c).live);
+    return `${live.length?`<div class="opts">${live.map(c=>`<button class="opt${wz.comp===c.id?' on':''}" data-wcomp="${esc(c.id)}"><b>${esc(c.name)} <span class="tag">${tipo(c)}</span></b><span>${c.type==='copa'?(c.n>0?units(compRaces(c))+'/'+c.n+' GP jugados':units(compRaces(c))+' GP jugados'):'Cuenta todo lo que juguéis hasta el '+fmtDate(c.end)}</span></button>`).join('')}</div>`:'<p class="pv" style="white-space:normal">No hay ningún torneo en juego.</p>'}
+    <button class="btn alt sm" id="wNewComp" style="margin-top:8px">＋ Crear torneo nuevo${isStaff()?'':' (pide PIN)'}</button>`}
+  if(k==='fmt'){let h=`<div class="opts two">${[['cup','Copa del juego','4 circuitos seguidos'],['tracks','Pistas sueltas','Las que queráis, una a una']].map(([v,t,d])=>`<button class="opt${wz.fmt===v?' on':''}" data-wfmt="${v}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+    if(wz.fmt==='cup'){const cup=cups.find(([c])=>c===wz.cup);
+      h+=cups.length?`<div class="row" style="margin-top:10px"><select id="wCup" style="flex:1;width:auto"><option value="">Elige la copa</option>${cups.map(([c])=>`<option ${c===wz.cup?'selected':''}>${esc(c)}</option>`).join('')}<option value="__mano" ${wz.custom?'selected':''}>Otra (escribir sus circuitos)</option></select><button class="btn alt sm" id="wRnd">🎲</button></div>`:'';
+      if(cup&&!wz.custom)h+=`<ol class="cupl">${cup[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`;
+      else if(wz.custom||!cups.length)h+=`<label class="f" style="margin-top:8px">Nombre de la copa<input type="text" id="wCupN" value="${esc(wz.cup)}" placeholder="Ej.: Copa de los viernes"></label><div class="grid2">${[0,1,2,3].map(k2=>`<label class="f">Carrera ${k2+1}${trkPickW(wz.tracks[k2]||'',k2)}</label>`).join('')}</div>`}
+    if(wz.fmt==='tracks')h+=`<div class="list" style="margin-top:10px">${wz.tracks.map((t,k2)=>`<div class="row" style="flex-wrap:nowrap"><span class="pos">${k2+1}</span><div style="flex:1">${trkPickW(t,k2)}</div><button class="btn alt sm" data-wdel="${k2}" aria-label="Quitar">✕</button></div>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn alt sm" id="wAdd">＋ Añadir pista</button>${cups.length?'<button class="btn alt sm" id="wAddR">🎲 Pista al azar</button>':''}</div>`;
+    const ok=wz.fmt==='cup'?wz.tracks.length===4:wz.tracks.length>0;
+    return h+(ok?`<button class="btn" data-wnext style="width:100%;margin-top:12px">Siguiente</button>`:'')}
+  if(k==='det')return `<div class="grid2"><label class="f">Fecha<input type="date" id="wDate" value="${esc(wz.date)}"></label><label class="f">Cilindrada<select id="wCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===wz.cc?'selected':''}>${c}</option>`).join('')}</select></label></div><button class="btn" data-wnext style="width:100%;margin-top:12px">Siguiente</button>`;
+  if(k==='ply'){const ps=Object.values(players).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+    return `<p class="pv" style="white-space:normal">Marca quién juega. Los demás también pueden unirse desde su móvil.</p><div class="chips">${ps.map(p=>`<button class="chip pl" data-wply="${esc(p.id)}" aria-pressed="${wz.players.includes(p.id)}">${av(p.id)} ${esc(pname(p.id))}</button>`).join('')}</div>
+    ${!ps.length?`<div class="note">Aún no hay pilotos. <button class="btn alt sm" data-v="pilotos">Crear perfiles</button></div>`:''}
+    <button class="btn" id="wGo" style="width:100%;margin-top:14px" ${wz.players.length?'':'disabled'}>¡Empezar la partida!</button>`}
+  return ''}
+async function wzStart(){const fmt=wz.fmt,data={by:myId||'',at:Date.now(),kind:wz.kind,comp:wz.kind==='torneo'&&compById(wz.comp)?.type==='copa'?wz.comp:'',fmt,cup:fmt==='cup'?wz.cup.trim().slice(0,40):'',tracks:wz.tracks.map(t=>String(t||'').trim().slice(0,60)),cc:wz.cc,date:wz.date||today(),game:GM(),players:wz.players.slice(0,24),state:'open'};
+  const sid='l'+uid();const ops=[['live/'+sid,data],...wz.players.map(p=>['live/'+sid+'/e/'+p,{ps:[],...lastCombo(p),at:Date.now()}])];
+  try{$('#wGo').disabled=true;await db.batch(ops);wz=null;toast('¡Partida en marcha! Cada uno puede apuntar lo suyo')}catch(e){$('#wGo').disabled=false;writeFail(e)}}
+
+// --- Pantalla de la partida ---
+function lTable(L){const P=GAMES[L.game]?.pts||GAMES.mk8.pts,n=L.tracks.length;
+  return L.players.filter(p=>players[p]).map(p=>{const e=liveE[p]||{},ps=Array.from({length:n},(_,k)=>+(e.ps||[])[k]||0);return{id:p,ps,pts:ps.reduce((a,x)=>a+(P[x-1]||0),0),e}}).sort((a,b)=>b.pts-a.pts||(a.ps.at(-1)||99)-(b.ps.at(-1)||99))}
+function lProblems(L){const t=lTable(L),n=L.tracks.length,out=[];
+  for(let k=0;k<n;k++){const miss=t.filter(o=>!o.ps[k]);if(miss.length)out.push(`Carrera ${k+1}: falta ${miss.map(o=>pname(o.id)).join(', ')}`);
+    const seen={};for(const o of t)if(o.ps[k])(seen[o.ps[k]]??=[]).push(o.id);for(const[pos,ids] of Object.entries(seen))if(ids.length>1)out.push(`Carrera ${k+1}: ${ids.map(pname).join(' y ')} tienen el ${pos}º`)}
+  return out}
+const lCan=(L,p)=>L.state==='open'?(p===myId||L.by===myId||isStaff()):isStaff();
+function lEditor(L,p){const e=liveE[p]||{},P=GAMES[L.game]?.pts||GAMES.mk8.pts,parts=lParts(L.game);
+  return `<div class="gpr" style="grid-template-columns:repeat(${Math.min(4,L.tracks.length)},minmax(0,1fr))">${L.tracks.map((t,k)=>`<label class="f" title="${esc(t)}">C${k+1}<select data-lpos="${esc(p)}" data-k="${k}"><option value="">–</option>${P.map((_,i)=>`<option value="${i+1}" ${+(e.ps||[])[k]===i+1?'selected':''}>${i+1}º</option>`).join('')}</select></label>`).join('')}</div>
+  <div class="grid2" style="margin-top:8px">${['ch','v','w','g'].map(kd=>`<label class="f">${PARTN[kd]}${lPick(kd,e[kd],`data-lpart="${esc(p)}" data-kd="${kd}"`,parts?.[kd])}</label>`).join('')}</div>`}
+function vLive(){const L=curLive();if(!L)return vWizard();
+  const t=lTable(L),pr=lProblems(L),fin=L.state==='final',host=L.by===myId,c=compById(L.comp),me=myPlayer(),inIt=me&&L.players.includes(me.id);
+  let h=`<div class="row" style="justify-content:space-between;align-items:center"><h2>${fin?'Resultado final':'Partida en directo'}</h2><span class="tag ${fin?'':'live'}">${fin?'Revisión':'● En directo'}</span></div>
+  <div class="note"><b>${esc(KIND[L.kind]||'')}${c?' · '+esc(c.name):''}</b> · ${fmtDate(L.date)} · ${esc(L.cc)}${L.by&&players[L.by]?' · la monta '+esc(pname(L.by)):''}<div style="margin-top:4px">${L.fmt==='cup'?`<b>${esc(L.cup||'Copa')}</b>: `:''}${L.tracks.map((x,k)=>`${k+1}. ${esc(x||'?')}`).join(' · ')}</div></div>`;
+  if(!fin){
+    if(me&&!inIt)h+=`<div class="note row" style="justify-content:space-between"><span style="flex:1">¿Juegas tú también?</span><button class="btn sm" id="lJoin">Me uno</button></div>`;
+    if(!me)h+=`<div class="note row" style="justify-content:space-between"><span style="flex:1">Para apuntar lo tuyo, primero di quién eres.</span><button class="btn sm" data-v="pilotos">Entrar</button></div>`;
+    if(inIt)h+=`<h3>Lo tuyo</h3><div class="ent on">${lEditor(L,me.id)}</div>`}
+  h+=`<h3>${fin?'Clasificación':'Cómo va'}</h3><div class="list">`;
+  t.forEach((o,i)=>{const e=o.e,combo=['ch','v','w','g'].map(k=>e[k]).filter(Boolean).join(' · '),open=liveOpen.has(o.id),edit=lCan(L,o.id)&&!(inIt&&o.id===me.id&&!fin);
+    h+=`<div class="li lrow"><div class="row" style="flex-wrap:nowrap;width:100%"><span class="pos">${i+1}</span>${av(o.id)}<span class="mid"><div class="t">${esc(pname(o.id))}</div><div class="s">${esc(combo||'Sin combinación')}</div><span class="form">${o.ps.map(p=>`<b class="p${p}">${p||'·'}</b>`).join('')}</span></span><span class="big">${o.pts}<small>pts</small></span></div>
+    ${edit?`<button class="btn alt sm" data-lopen="${esc(o.id)}" style="margin-top:6px">${open?'Cerrar':fin?'Corregir':'Apuntar por '+esc(pname(o.id))}</button>${open?lEditor(L,o.id):''}`:''}</div>`});
+  h+='</div>';
+  if(pr.length)h+=`<div class="note ${fin?'err':''}" style="margin-top:12px">${pr.slice(0,6).map(esc).join('<br>')}${pr.length>6?'<br>…':''}</div>`;
+  if(!fin)h+=`<button class="btn" id="lFin" style="width:100%;margin-top:14px">Ver resultado final</button><p class="pv" style="white-space:normal;text-align:center">Cuando terminéis. Después solo el admin o un coadmin pueden corregir.</p>`;
+  else{h+=`<div class="row" style="margin-top:14px">${host||isStaff()?`<button class="btn" id="lSave" style="flex:1" ${pr.length?'disabled':''}>Guardar resultado</button>`:'<p class="pv" style="white-space:normal">Esperando a que lo guarde quien montó la partida o un admin.</p>'}${isStaff()?'<button class="btn alt" id="lReopen">Reabrir</button>':''}</div>`;
+    if(!isStaff())h+=`<p class="pv" style="white-space:normal;text-align:center">¿Algo mal? <button class="btn alt sm" id="admIn">Soy admin o coadmin</button></p>`}
+  if(host||isStaff())h+=`<p style="text-align:center;margin-top:20px"><button class="btn alt sm" id="lCancel">${armed==='lc'?'¿Seguro? Se borra la partida':'Cancelar partida'}</button></p>`;
+  return h}
+async function lSetEntry(L,p,patch){const e={ps:[],ch:'',v:'',w:'',g:'',...(liveE[p]||{}),...patch,at:Date.now()};liveE[p]=e;const path='live/'+L.id+'/e/'+p;
+  try{if(L.state==='final')await db.staff(path,'set',e);else await db.doc(path).set(e)}catch(er){L.state==='final'?adminFail(er):writeFail(er)}}
+async function lSave(L){const t=lTable(L),P=GAMES[L.game]?.pts||GAMES.mk8.pts,now2=Date.now(),gid=L.fmt==='cup'?'g'+uid():'';
+  const base={date:L.date,cc:L.cc,game:L.game,updatedAt:now2};if(L.kind==='warm')base.warm=true;else if(L.comp&&compById(L.comp))base.comp=L.comp;
+  const docs=L.tracks.map((tr,k)=>['races/r'+uid()+k,{...base,track:tr,...(gid?{cup:L.cup||'',gp:gid,gpn:k+1}:{}),createdAt:now2+k,by:L.by||myId||'',
+    results:t.map(o=>{const x={p:o.id,pos:o.ps[k],pts:P[o.ps[k]-1]||0,v:o.e.v||''};for(const kd of ['ch','w','g'])if(o.e[kd])x[kd]=o.e[kd];return x})}]);
+  try{await db.ops([...docs.map(([p,d])=>['set',p,d]),...L.players.map(p=>['delete','live/'+L.id+'/e/'+p]),['delete','live/'+L.id]]);
+    const w=t[0];show('historial');toast(w?(L.fmt==='cup'?'🏆 ¡'+pname(w.id)+' gana con '+w.pts+' puntos!':'¡Guardado! '+pname(w.id)+' suma '+w.pts):'¡Guardado!')}catch(e){writeFail(e)}}
+function liveListen(){const L=curLive(),sid=L?.id||'';if(sid===liveSid)return;liveSid=sid;if(liveSub){liveSub();liveSub=null}liveE={};liveOpen.clear();
+  if(sid)liveSub=db.collection('live/'+sid+'/e').onSnapshot(s=>{liveE={};for(const d of s.docs)liveE[d.id]=d.data();safeRender()},()=>{})}
+
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const L=curLive();
+  if(t.dataset.wkind){wz.kind=t.dataset.wkind;if(wz.kind!=='torneo')wz.comp='';wz.step=1;render();return}
+  if(t.dataset.wcomp){wz.comp=t.dataset.wcomp;wz.step=2;render();return}
+  if(t.id==='wNewComp'){isStaff()?compForm():askPin();return}
+  if(t.dataset.wstep){wz.step=+t.dataset.wstep;render();return}
+  if(t.dataset.wfmt){if(wz.fmt!==t.dataset.wfmt){wz.fmt=t.dataset.wfmt;wz.tracks=[];wz.cup='';wz.custom=false;wz.free=[];if(wz.fmt==='cup'&&!(GAMES[GM()].cups||[]).length){wz.custom=true;wz.tracks=['','','','']}}render();return}
+  if(t.id==='wRnd'){const cs=GAMES[GM()].cups;const c=cs[Math.floor(Math.random()*cs.length)];wz.cup=c[0];wz.tracks=c[1].slice();wz.custom=false;render();toast('🎲 Toca la '+c[0]);return}
+  if(t.id==='wAdd'){if(wz.tracks.length<16)wz.tracks.push('');render();return}
+  if(t.id==='wAddR'){const all=(GAMES[GM()].cups||[]).flatMap(c=>c[1]).filter(x=>!wz.tracks.includes(x));if(all.length&&wz.tracks.length<16)wz.tracks.push(all[Math.floor(Math.random()*all.length)]);render();return}
+  if(t.dataset.wdel){wz.tracks.splice(+t.dataset.wdel,1);render();return}
+  if(t.hasAttribute('data-wnext')){if(wz.fmt==='tracks'||wz.custom)wz.tracks=wz.tracks.map(x=>x.trim()).filter((x,i)=>wz.fmt==='cup'||x);if(wz.fmt==='tracks'&&!wz.tracks.length)return toast('Añade al menos una pista');wz.step++;render();return}
+  if(t.dataset.wply){const id=t.dataset.wply,i=wz.players.indexOf(id);i<0?wz.players.push(id):wz.players.splice(i,1);render();return}
+  if(t.id==='wGo'){wzStart();return}
+  if(!L)return;
+  if(t.id==='lJoin'){const me=myPlayer();if(!me)return;try{await db.ops([['update','live/'+L.id,{players:db.union(me.id)}],['set','live/'+L.id+'/e/'+me.id,{ps:[],...lastCombo(me.id),at:Date.now()}]]);toast('¡Dentro!')}catch(er){writeFail(er)}return}
+  if(t.dataset.lopen){const p=t.dataset.lopen;liveOpen.has(p)?liveOpen.delete(p):liveOpen.add(p);render();return}
+  if(t.id==='lFin'){try{await db.doc('live/'+L.id).update({state:'final'})}catch(er){writeFail(er)}return}
+  if(t.id==='lReopen'){try{await db.staff('live/'+L.id,'update',{state:'open'})}catch(er){adminFail(er)}return}
+  if(t.id==='lSave'){t.disabled=true;lSave(L);return}
+  if(t.id==='lCancel'){if(armed!=='lc'){armed='lc';render();return}armed=null;try{await db.ops([...L.players.map(p=>['delete','live/'+L.id+'/e/'+p]),['delete','live/'+L.id]]);toast('Partida cancelada')}catch(er){writeFail(er)}return}
+});
+document.addEventListener('change',e=>{const t=e.target,L=curLive();
+  if(t.id==='wCup'){const c=(GAMES[GM()].cups||[]).find(([c])=>c===t.value);wz.custom=t.value==='__mano';wz.free=[];if(c){wz.cup=c[0];wz.tracks=c[1].slice()}else{wz.cup='';wz.tracks=wz.custom?['','','','']:[]}render();return}
+  if(t.dataset.wtrksel!==undefined){const k=+t.dataset.wtrksel;if(t.value==='__otro'){(wz.free??=[]).push(k);wz.tracks[k]='';render();$(`[data-wtrk="${k}"]`)?.focus()}else wz.tracks[k]=t.value;if(wz.fmt==='cup')render();return}
+  if(t.id==='wDate'){wz.date=t.value;return}if(t.id==='wCc'){wz.cc=t.value;return}
+  if(!L)return;
+  if(t.dataset.lpos){const p=t.dataset.lpos,e2=liveE[p]||{},ps=[...(e2.ps||[])];while(ps.length<L.tracks.length)ps.push(0);ps[+t.dataset.k]=+t.value||0;lSetEntry(L,p,{ps});return}
+  if(t.dataset.lpart){const p=t.dataset.lpart,kd=t.dataset.kd;if(t.value==='__otro'){const inp=document.createElement('input');inp.type='text';inp.dataset.lpart=p;inp.dataset.kd=kd;inp.dataset.free='1';inp.placeholder=PARTN[kd];t.replaceWith(inp);inp.focus();return}lSetEntry(L,p,{[kd]:t.value.trim().slice(0,40)});return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.wtrk!==undefined&&wz)wz.tracks[+t.dataset.wtrk]=t.value;else if(t.id==='wCupN'&&wz)wz.cup=t.value});
 
 // ===== Torneos (ligas y copas) =====
 const compById=id=>comps.find(c=>c.id===id);
@@ -595,6 +739,7 @@ function medals0(id){const out=[],add=(ok,n,d,ic,t,x={})=>out.push({ok:!!ok,n,d,
   const trs=new Set(mine.map(r=>vkey(r.track)).filter(Boolean));tiers(trs.size,[[10,0],[25,0],[48,2]],x=>x===48?'Lo ha visto todo':'Trotamundos '+x,x=>'Correr en '+x+' circuitos distintos',x=>'T'+x);
   const vv={};for(const x of res){const k=vkey(x.v);if(k)vv[k]=(vv[k]||0)+1}
   tiers(Object.keys(vv).length,[[5,0],[10,0]],x=>'Coleccionista '+x,x=>'Usar '+x+' vehículos distintos',x=>'C'+x);
+  const chs=new Set(res.map(x=>x.ch).filter(Boolean)).size;add(chs>=10,'Camaleón','Correr con 10 personajes distintos','10P',0,chs<10?{pr:[chs,10]}:{});
   const fiel=Math.max(0,...Object.values(vv));add(fiel>=25,'Fiel a su máquina','25 carreras con el mismo vehículo','F',2,fiel<25?{pr:[fiel,25]}:{});
   const wv=new Set(res.filter(x=>x.pos===1&&x.v).map(x=>vkey(x.v)));add(wv.size>=3,'Todoterreno','Ganar con 3 vehículos distintos','V',2,wv.size<3?{pr:[wv.size,3]}:{});
   let sk=0,bs=0,pd=0,bp=0;for(const x of res){sk=x.pos===1?sk+1:0;bs=Math.max(bs,sk);pd=x.pos<=3?pd+1:0;bp=Math.max(bp,pd)}
@@ -656,7 +801,7 @@ function render(){
   if(loadErr)h+=`<div class="note err">${esc(loadErr)}</div>`;
   if(!db&&loaded===false&&!loadErr){$('#app').innerHTML='<p class="empty">Cargando la parrilla…</p>';return}
   if(!db){$('#app').innerHTML=h+'<div class="note err">No se puede conectar con la base de datos. Revisa tu conexión y vuelve a abrir la app.</div>';return}
-  h+={tabla:vTabla,historial:vHist,nueva:vNueva,records:vTorneos,pilotos:vPilotos}[view]();
+  h+={tabla:vTabla,historial:vHist,nueva:()=>editId||editGp?vNueva():vLive(),records:vTorneos,pilotos:vPilotos}[view]();
   $('#app').innerHTML=h;pending=false;
   ro.disconnect();const f=$('#evo');if(f){ro.observe(f);drawEvo()}
   if(!$('#sheet').hidden&&$('#sheet').dataset.id)profile($('#sheet').dataset.id)}
@@ -671,6 +816,7 @@ addEventListener('hashchange',go);
 function copyLast(mode){const l=allRaces[0];draft=newDraft(mode||draft?.mode);if(l?.comp&&compById(l.comp)&&compState(compById(l.comp)).live)draft.comp=l.comp;if(l)for(const x of l.results||[])if(players[x.p])draft.rows[x.p]={on:true,v:x.v||''};
   for(const r of Object.values(draft.rows)){if(draft.mode==='gp'){r.ps=[];for(let k=0;k<GPN;k++)r.ps[k]=nextFree(k)}else r.pos=nextFree(-1)}draft.cc=l?.cc||draft.cc}
 function dl(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const xtra=r=>Object.fromEntries(['ch','w','g'].filter(k=>r[k]).map(k=>[k,r[k]]));
 async function saveRace(){
   const err=m=>{$('#dErr').innerHTML=`<div class="note err">${esc(m)}</div>`},gp=draft.mode==='gp',P=PT();
   const res=Object.entries(draft.rows).filter(([id,r])=>r.on&&players[id]);
@@ -682,9 +828,9 @@ async function saveRace(){
   try{
     if(gp){const gid=editGp||'g'+uid(),old=editGp?gpSort(allRaces.filter(r=>r.gp===editGp)):[];
       const docs=draft.tracks.map((t,k)=>{const o=old.find(r=>r.gpn===k+1);return['races/'+(o?o.id:'r'+uid()+k),{...base,track:t.trim().slice(0,60),cup:draft.cup.trim().slice(0,40),gp:gid,gpn:k+1,
-        results:res.map(([id,r])=>({p:id,pos:r.ps[k],v:(r.v||'').trim().slice(0,40),pts:P[r.ps[k]-1]||0})),createdAt:o?.createdAt||now2+k,by:o?.by||myId||''}]});
+        results:res.map(([id,r])=>({p:id,pos:r.ps[k],v:(r.v||'').trim().slice(0,40),pts:P[r.ps[k]-1]||0,...xtra(r)})),createdAt:o?.createdAt||now2+k,by:o?.by||myId||''}]});
       if(editGp)await db.staffMany([...docs.map(([p,d])=>[p,'set',d]),...old.filter(r=>!docs.some(([p])=>p==='races/'+r.id)).map(r=>['races/'+r.id,'delete'])]);else await db.batch(docs)}
-    else{const data={...base,track:draft.track.trim().slice(0,60),results:res.map(([id,r])=>({p:id,pos:r.pos,v:(r.v||'').trim().slice(0,40),pts:P[r.pos-1]||0}))};
+    else{const data={...base,track:draft.track.trim().slice(0,60),results:res.map(([id,r])=>({p:id,pos:r.pos,v:(r.v||'').trim().slice(0,40),pts:P[r.pos-1]||0,...xtra(r)}))};
       if(editId){const old=allRaces.find(r=>r.id===editId);await db.staff('races/'+editId,'set',{...data,createdAt:old?.createdAt||now2,by:old?.by||myId||''})}
       else await db.doc('races/r'+uid()).set({...data,createdAt:now2,by:myId||''})}
     const mode=draft.mode;draft=null;editId=null;editGp=null;show('historial');
@@ -721,18 +867,18 @@ document.addEventListener('click',async e=>{
   if(t.id==='nSave'){const id=t.dataset.id,a=$('#nAlias').value.trim().slice(0,24),n=$('#nNota').value.trim().slice(0,120);if(a||n)notas[id]={alias:a,nota:n};else delete notas[id];saveNotas();render();toast('Guardado solo en este móvil');return}
   if(t.dataset.gedit){const g=gpSort(allRaces.filter(r=>r.gp===t.dataset.gedit));if(!g.length)return;const r=g[0];editGp=r.gp;editId=null;
     draft={mode:'gp',warm:!!r.warm,game:r.game||'mk8',date:r.date,cup:r.cup||'',track:'',tracks:g.map(x=>x.track||''),cc:r.cc||'150cc',comp:r.comp||'',rows:{}};
-    g.forEach((x,k)=>{for(const y of x.results||[]){const o=draft.rows[y.p]??={on:true,v:y.v||'',ps:Array(g.length).fill(0)};o.ps[k]=y.pos;if(!o.v&&y.v)o.v=y.v}});if(view==='nueva')render();else show('nueva');return}
+    g.forEach((x,k)=>{for(const y of x.results||[]){const o=draft.rows[y.p]??={on:true,v:y.v||'',ch:y.ch,w:y.w,g:y.g,ps:Array(g.length).fill(0)};o.ps[k]=y.pos;if(!o.v&&y.v)o.v=y.v}});if(view==='nueva')render();else show('nueva');return}
   if(t.dataset.gdel){const gid=t.dataset.gdel;if(armed!==gid){armed=gid;render();return}armed=null;const old=allRaces.filter(r=>r.gp===gid);
     try{await db.staffMany(old.map(r=>['races/'+r.id,'delete']));toast('Gran Premio borrado','Deshacer',()=>db.batch(old.map(({id,...d})=>['races/'+id,d])).then(()=>toast('Gran Premio recuperado'),writeFail))}catch(er){adminFail(er)}return}
-  if(t.dataset.edit){const r=allRaces.find(x=>x.id===t.dataset.edit);if(!r)return;editId=r.id;editGp=null;draft={mode:'one',warm:!!r.warm,game:r.game||'mk8',date:r.date,track:r.track||'',cup:'',tracks:[],cc:r.cc||'150cc',comp:r.comp||'',rows:Object.fromEntries((r.results||[]).map(x=>[x.p,{on:true,pos:x.pos,v:x.v||''}]))};if(view==='nueva')render();else show('nueva');return}
+  if(t.dataset.edit){const r=allRaces.find(x=>x.id===t.dataset.edit);if(!r)return;editId=r.id;editGp=null;draft={mode:'one',warm:!!r.warm,game:r.game||'mk8',date:r.date,track:r.track||'',cup:'',tracks:[],cc:r.cc||'150cc',comp:r.comp||'',rows:Object.fromEntries((r.results||[]).map(x=>[x.p,{on:true,pos:x.pos,v:x.v||'',ch:x.ch,w:x.w,g:x.g}]))};if(view==='nueva')render();else show('nueva');return}
   if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;render();return}armed=null;const id=t.dataset.del,old=allRaces.find(r=>r.id===id);try{await db.staff('races/'+id,'delete');if(old){const{id:_,...data}=old;toast('Carrera borrada','Deshacer',()=>db.doc('races/'+id).set(data).then(()=>toast('Carrera recuperada'),writeFail))}else toast('Carrera borrada')}catch(er){adminFail(er)}return}
   if(t.dataset.c){t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.id==='reg'||t.id==='regG'){const n=$('#rName').value.trim();if(!n)return toast('Escribe tu nombre');const g=t.id==='regG';const c=$('#rCol [aria-pressed=true]')?.dataset.c||COLORS[0];t.disabled=true;try{const nid='p'+uid();await db.doc('players/'+nid).set({name:n.slice(0,24),color:okCol(c),role:g?'invitado':'corredor',createdAt:Date.now()});setMe(nid);render();toast(g?'¡A correr, '+n+'!':'¡Bienvenido a la copa!')}catch(er){t.disabled=false;writeFail(er)}return}
   if(t.dataset.claim){const p=players[t.dataset.claim];if(!p)return;setMe(p.id);render();toast('Hola, '+p.name);return}
   if(t.id==='invC'){const v=$('#invL').value;try{await navigator.clipboard.writeText(v);toast('Enlace copiado')}catch{$('#invL').select();toast('Selecciona y copia el enlace')}return}
   if(t.id==='expJ'){dl('copachampinon-'+today()+'.json','application/json',JSON.stringify({exportado:new Date().toISOString(),players:Object.values(players),races:allRaces,comps,cfg},null,1));return}
-  if(t.id==='expC'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['fecha','gran_premio','carrera','circuito','cilindrada','tipo','puesto','piloto','vehiculo','puntos']];
-    for(const r of [...allRaces].reverse())for(const x of [...(r.results||[])].sort((a,b)=>a.pos-b.pos))rows.push([r.date,r.gp?(r.cup||'Gran Premio'):'',r.gpn||'',r.track||'',r.cc||'',r.warm?'calentamiento':'oficial',x.pos,pname(x.p),x.v||'',x.pts]);
+  if(t.id==='expC'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['fecha','gran_premio','carrera','circuito','cilindrada','tipo','puesto','piloto','personaje','vehiculo','ruedas','parapente','puntos']];
+    for(const r of [...allRaces].reverse())for(const x of [...(r.results||[])].sort((a,b)=>a.pos-b.pos))rows.push([r.date,r.gp?(r.cup||'Gran Premio'):'',r.gpn||'',r.track||'',r.cc||'',r.warm?'calentamiento':'oficial',x.pos,pname(x.p),x.ch||'',x.v||'',x.w||'',x.g||'',x.pts]);
     dl('copachampinon-carreras-'+today()+'.csv','text/csv','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'));return}
   if(t.id==='leave'){if(t.dataset.ok){try{localStorage.removeItem('copachampinon.liga')}catch{}location.reload()}else{t.dataset.ok=1;t.textContent='¿Seguro? Pulsa otra vez'}return}
   if(t.id==='notMe'){setMe(null);render();return}
@@ -775,7 +921,9 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
           if(op==='delete')b.delete(ref(p));else if(op==='update')b.update(ref(p),d);else b.set(ref(p),d);return b.commit()},
         staffMany:ops=>{const b=F.writeBatch(fs);for(const[p,op,d] of ops){b.set(ref((staffRole==='admin'?'adm/':'co/')+staffPin+'_'+p.split('/').pop()),{t:F.serverTimestamp()});if(op==='delete')b.delete(ref(p));else b.set(ref(p),d)}return b.commit()},
         batch:list=>{const b=F.writeBatch(fs);for(const[p,d] of list)b.set(ref(p),d);return b.commit()},
-        collection:c=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,'ligas',code,c),{includeMetadataChanges:true},n,e)})};
+        union:v=>F.arrayUnion(v),
+        ops:list=>{const b=F.writeBatch(fs);for(const[op,p,d] of list){if(op==='delete')b.delete(ref(p));else if(op==='update')b.update(ref(p),d);else b.set(ref(p),d)}return b.commit()},
+        collection:c=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,'ligas',code,...c.split('/')),{includeMetadataChanges:true},n,e)})};
   }catch(e){loaded=true;loadErr='No se pudo cargar la base de datos.';render();return}
   loaded=true;
   let got=0;const timer=setTimeout(()=>{if(got<2){loadErr='Los datos tardan en llegar. Comprueba tu conexión.';render()}},10000);
@@ -784,6 +932,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   db.collection('players').onSnapshot(s=>{players={};for(const d of s.docs){const x=d.data();if(x&&x.name)players[d.id]={...x,id:d.id,name:String(x.name)}}if(!s.metadata.fromCache&&!fp){fp=true;done()}loadErr='';dataVer++;safeRender()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar los pilotos.';render()});
   db.collection('races').onSnapshot(s=>{allRaces=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.date&&Array.isArray(r.results)).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0)||(b.gpn||0)-(a.gpn||0));races=allRaces.filter(r=>!r.warm);if(!s.metadata.fromCache&&!fr){fr=true;done()}loadErr='';dataVer++;safeRender()},e=>{clearTimeout(timer);loadErr='No se pudieron cargar las carreras.';render()});
   db.collection('cfg').onSnapshot(s=>{const d=s.docs.find(d=>d.id==='liga');cfg={game:'mk8',...(d?d.data():{})};dataVer++;safeRender()},()=>{});
+  db.collection('live').onSnapshot(s=>{liveS=s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.state&&Array.isArray(x.tracks)&&Array.isArray(x.players)).sort((a,b)=>(b.at||0)-(a.at||0));liveListen();safeRender()},()=>{});
   db.collection('comps').onSnapshot(s=>{comps=s.docs.map(d=>({...d.data(),id:d.id})).filter(c=>c.name&&c.start&&c.end).sort((a,b)=>b.start.localeCompare(a.start));dataVer++;safeRender()},()=>{});
   render();
 })();
