@@ -265,8 +265,16 @@ w:['Normal','Normal azul','Todoterreno','Todoterreno cítrico','Pequeño','Peque
 g:['Superala','Ala Ardigordi','Ala Nubes','Ala Wario','Ala Flor','Planeador','Parapente','Ala Papel','Paracaídas','Cometa Bowser','Parasol Peach','Parapente MKTV','Ala Hyliana','Dorada']};
 const PARTN={ch:'Personaje',v:'Vehículo',w:'Ruedas',g:'Parapente'};
 const MK8CUPS=[["Copa Champiñón",["Estadio Mario Kart","Parque Acuático","Barranco Goloso","Ruinas Roca Picuda"]],["Copa Flor",["Circuito Mario","Puerto Toad","Mansión Retorcida","Cataratas Shy Guy"]],["Copa Estrella",["Aeropuerto Soleado","Cala Delfín","Discoestadio","Cumbre Wario"]],["Copa Especial",["Ruta Celeste","Dunas Huesitos","Castillo de Bowser","Senda Arco Iris"]],["Copa Caparazón",["Wii Pradera Mu-Mu","GBA Circuito Mario","DS Playa Cheep Cheep","N64 Autopista Toad"]],["Copa Plátano",["GCN Desierto Seco-Seco","SNES Prado Rosquilla 3","N64 Pista Real","3DS Jungla DK"]],["Copa Hoja",["DS Estadio Wario","GCN Tierra Sorbete","3DS Circuito Musical","N64 Valle de Yoshi"]],["Copa Centella",["DS Reloj TicTac","3DS Tuberías Planta Piraña","Wii Volcán Gruñón","N64 Senda Arco Iris"]],["Copa Huevo",["GCN Circuito Yoshi","Estadio Excitebike","Ruta Dragón","Mute City"]],["Copa Trifuerza",["Wii Mina de Wario","SNES Senda Arco Iris","Base Polar","Circuito de Hyrule"]],["Copa Crossing",["GCN Parque Bebé","GBA Tierra de Queso","Bosque Mágico","Animal Crossing"]],["Copa Campana",["3DS Ciudad Koopa","GBA Ruta del Lazo","Estación Tilín-Tolón","Big Blue"]],["Copa Turbo Dorada",["Tour Bulevares de París","3DS Circuito Toad","N64 Monte Chocolate","Wii Centro Cocotero"]],["Copa Felina Fortuna",["Tour Circuito Tokio","DS Colinas Champiñón","GBA Jardín Celeste","Mansión Ninja"]],["Copa Nabo",["Tour Visita a Nueva York","SNES Circuito Mario 3","N64 Desierto Kalimari","DS Pinball Waluigi"]],["Copa Helicóptero",["Tour Sídney sin Pausa","GBA Tierra Nevada","Wii Barranco Champiñón","Cielos Helados"]],["Copa Roca",["Tour Ronda por Londres","GBA Lago de Boo","3DS Montaña Riqui-Roque","Wii Camino Forestal"]],["Copa Luna",["Tour Berlín de Vértigo","DS Jardín de Peach","Aldea de los Regalos","3DS Senda Arco Iris"]],["Copa Fruta",["Tour Derrapes en Ámsterdam","GBA Parque de la Riviera","Wii Cumbre DK","Isla Yoshi"]],["Copa Bumerán",["Tour Atardecer en Bangkok","DS Circuito Mario","GCN Estadio Waluigi","Tour Acelerón en Singapur"]],["Copa Pluma",["Tour Periplo Ateniense","GCN Crucero Daisy","Wii Circuito Luz de Luna","Bañódromo"]],["Copa Cereza",["Tour A Tope en Los Ángeles","GBA Reserva Natural del Poniente","Wii Colina de Koopa","Tour Vuelta por Vancouver"]],["Copa Bellota",["Tour Roma Bajo la Luna","GCN Montaña DK","Wii Circuito de Daisy","Ruinas Planta Piraña"]],["Copa Pinchos",["Tour Paseo por Madrid","3DS Glaciar de Rosalina","SNES Castillo de Bowser 3","Wii Senda Arco Iris"]]];
-// Copas y circuitos del juego (nombres en español de España; revisados con MarioWiki y 3DJuegos). MK World: de momento se escriben a mano.
-const GAMES={mk8:{cups:MK8CUPS,parts:MK8PARTS,n:'Mario Kart 8 Deluxe',c:'MK8 Deluxe',pts:[15,12,10,9,8,7,6,5,4,3,2,1]},mkw:{n:'Mario Kart World',c:'MK World',pts:[15,12,10,9,9,8,8,7,7,6,6,6,5,5,5,4,4,4,3,3,3,2,2,1]}};
+// Mario Kart World (Switch 2): 8 copas del Gran Premio (algunos circuitos se repiten, como en el juego) con nombres de España (3DJuegos, contrastado con MarioWiki).
+const MKWCUPS=[["Copa Champiñón",["Circuito Mario Bros.","Ciudad Corona","Cañón Ferroviario","Puerto Espacial DK"]],["Copa Flor",["Desierto Sol-Sol","Bazar Shy Guy","Estadio Wario","Fortaleza Aérea"]],["Copa Estrella",["DK Alpino","Mirador Estelar","Cielos Helados","Galeón de Wario"]],["Copa Caparazón",["Playa Koopa","Sabana Salpicante","Ciudad Corona","Estadio Peach"]],["Copa Plátano",["Playa Peach","Ciudad Salina","Jungla Dino Dino","Templo del Bloque ?"]],["Copa Hoja",["Cascadas Cheep Cheep","Gruta Diente de León","Cine Boo","Caverna Ósea"]],["Copa Centella",["Pradera Mu-Mu","Monte Chocolate","Fábrica de Toad","Castillo de Bowser"]],["Copa Especial",["Aldea Arbórea","Circuito Mario","Estadio Peach","Senda Arco Iris"]]];
+// Circuitos que solo salen en Carrera VS (actualizaciones 1.8.0 y 1.9.0): se pueden usar en «Otra (escribir sus circuitos)».
+const MKWEXTRA=["SNES Circuito Mario 1","SNES Circuito Mario 2","SNES Circuito Mario 3","SNES Isla Chocolate 1","SNES Isla Chocolate 2","SNES Valle Fantasma 1","SNES Valle Fantasma 2","SNES Valle Fantasma 3","SNES Lago Vainilla 1","SNES Playa Koopa 1","Circuito Mario Bros. 2","Desierto Sol-Sol 2","Bazar Shy Guy 2","Estadio Wario 2","Fortaleza Aérea 2","DK Alpino 2","Playa Koopa 2","Ciudad Salina 2"];
+// En MK World no se eligen ruedas ni parapente: solo personaje y vehículo.
+const MKWPARTS={
+ch:['Mario','Luigi','Peach','Daisy','Estela','Yoshi','Toad','Toadette','Koopa','Bowser','Bowsy','Wario','Waluigi','Donkey Kong','Pauline','Lakitu','Birdo','Rey Boo','Bebé Mario','Bebé Luigi','Bebé Peach','Bebé Daisy','Bebé Estela','Shy Guy','Caco Gazapo','Planta Piraña','Hermano Martillo','Topo Monty','Goomba','Cangrejo','Cheep Cheep','Huesitos','Floruga','Pokey','Vaca','Abejorro','Muñeco de nieve','Pingüino','Marchimotas volador','Spike','Picocuac','Pianta','Tortopo','Picacóndor','Fantasmirón','Swoop','Pezueso','Monerrana','Delfín','Placapum'],
+v:['Kart estándar','Kart todoterreno','Moto estándar','Moto todoterreno','Coquetomóvil','Blooper BB','Chiquimoto','Moto hipersónica','Placapum XL','Montaolas Dorrie','Hipertubería','Surcadunas','Calcinador turbo','Descaposapo','Radio rauda','Cachivachero','Corazón regio','Rayo GTI','Bigote vengador','Tricrustáceo','Marchimotas GTI','Minitractor','Pavor deslizante','Trineo estelar','Fama fugaz','Abejo-móvil','Rey del estanque','R.O.B. OT','Turbotapete','Turbonube','Velocidelfín','Kartonauta III','Gran cuerno','Volcorredor','Locomoto','Mecatriciclo','Tubiturbo','Automo-Bill','Velocireptil','El Destructor']};
+// Copas y circuitos de cada juego (nombres en español de España; revisados con MarioWiki y 3DJuegos).
+const GAMES={mk8:{cups:MK8CUPS,parts:MK8PARTS,n:'Mario Kart 8 Deluxe',c:'MK8 Deluxe',pts:[15,12,10,9,8,7,6,5,4,3,2,1]},mkw:{cups:MKWCUPS,extra:MKWEXTRA,parts:MKWPARTS,kinds:['ch','v'],cc:['50cc','100cc','150cc','Espejo','Otra'],n:'Mario Kart World',c:'MK World',pts:[15,12,10,9,9,8,8,7,7,6,6,6,5,5,5,4,4,4,3,3,3,2,2,1]}};
 let cfg={game:'mk8'};const GM=()=>GAMES[cfg.game]?cfg.game:'mk8';const PT=()=>GAMES[draft?.game]?.pts||GAMES[GM()].pts;const GPN=4;
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const COLORS=['#e3342b','#1f6fe0','#14995a','#e8920c','#8a3fd1','#d93a8a','#0f9bb0','#4f5866','#7a4a1e','#c9b20a'];
@@ -504,7 +512,7 @@ function vPilotos(){
   if(!guest)h+=`<h3>Añadir a otro amigo</h3><p class="pv" style="white-space:normal">Para apuntar sus carreras aunque todavía no haya abierto la app.</p><div class="row"><input type="text" id="gName" maxlength="24" placeholder="Nombre" style="flex:1;width:auto"><button class="btn" id="addG">Añadir</button></div>`;
   if(isStaff())h+=`<h3>Invitar a la liga</h3><p class="pv" style="white-space:normal">Este enlace ya lleva el código: quien lo abra entra directamente.</p><div class="row"><input type="text" readonly id="invL" value="${esc(location.origin+location.pathname+'#liga-'+LIGA)}" style="flex:1;width:auto;font-size:14px"><button class="btn alt" id="invC">Copiar</button></div>`;
   if(isAdmin())h+=`<h3>Copia de seguridad</h3><p class="pv" style="white-space:normal">Descarga todas las carreras para guardarlas o abrirlas en Excel.</p><div class="row"><button class="btn alt sm" id="expJ">Copia completa (.json)</button><button class="btn alt sm" id="expC">Carreras (.csv)</button><button class="btn alt sm" id="leave">Cambiar de liga</button></div>`;
-  if(isAdmin())h+=`<h3>Juego</h3><label class="f">Juego de la liga<select id="cfgGame">${Object.entries(GAMES).map(([k,g])=>`<option value="${k}" ${k===GM()?'selected':''}>${g.n} (hasta ${g.pts.length} pilotos)</option>`).join('')}</select></label><p class="pv" style="white-space:normal">Cambia la tabla de puntos de las carreras nuevas. Las ya apuntadas conservan sus puntos.</p>`;
+  if(isAdmin())h+=`<h3>Juego</h3><label class="f">Juego por defecto<select id="cfgGame">${Object.entries(GAMES).map(([k,g])=>`<option value="${k}" ${k===GM()?'selected':''}>${g.n} (hasta ${g.pts.length} pilotos)</option>`).join('')}</select></label><p class="pv" style="white-space:normal">El que sale marcado al crear una partida (se puede cambiar en cada partida). Cada carrera guarda los puntos de su juego.</p>`;
   if(isStaff())h+=`<h3>${isAdmin()?'Administración':'Coadmin'}</h3><div class="note row" style="justify-content:space-between"><span style="flex:1">${isAdmin()?'Modo admin: control total. Los roles se cambian desde el perfil de cada piloto.':'Modo coadmin: puedes corregir carreras, editar perfiles y organizar torneos.'}</span><button class="btn alt sm" id="admOut">Salir</button></div>`;
   else h+=`<p style="text-align:center;margin-top:28px"><button class="btn alt sm" id="admIn">Soy admin o coadmin</button></p>`;
   return h}
@@ -544,49 +552,49 @@ function profile(id){
 // así varios móviles apuntan a la vez sin pisarse. Al guardar se convierte en carreras normales.
 let liveS=[],liveE={},liveSub=null,liveSid='',wz=null;const liveOpen=new Set();
 const curLive=()=>liveS[0]||null;
-const lParts=g=>GAMES[g]?.parts||null;
+const lParts=g=>GAMES[g]?.parts||null;const lKinds=g=>GAMES[g]?.kinds||['ch','v','w','g'];const WG=()=>GAMES[wz?.game]?wz.game:GM();
 function lPick(kind,val,attrs,list){list=list||[];const other=val&&!list.includes(val);
   if(!list.length)return `<input type="text" ${attrs} value="${esc(val||'')}" placeholder="${esc(PARTN[kind]||'Circuito')}" autocomplete="off">`;
   return `<select ${attrs}><option value="">–</option>${other?`<option selected>${esc(val)}</option>`:''}${list.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}<option value="__otro">Otro (escribirlo)…</option></select>`}
-function trkPickW(val,k){const cups=GAMES[GM()].cups||[],all=cups.flatMap(c=>c[1]);
+function trkPickW(val,k){const G=GAMES[WG()],cups=G.cups||[],ex=G.extra||[],all=cups.flatMap(c=>c[1]).concat(ex);
   if(!cups.length||wz.free?.includes(k))return `<input type="text" data-wtrk="${k}" value="${esc(val)}" placeholder="Circuito" autocomplete="off">`;
-  return `<select data-wtrksel="${k}"><option value="">Elige circuito</option>${val&&!all.includes(val)?`<option selected>${esc(val)}</option>`:''}${cups.map(([c,ts])=>`<optgroup label="${esc(c)}">${ts.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}<option value="__otro">Otro (escribirlo)…</option></select>`}
+  return `<select data-wtrksel="${k}"><option value="">Elige circuito</option>${val&&!all.includes(val)?`<option selected>${esc(val)}</option>`:''}${cups.map(([c,ts])=>`<optgroup label="${esc(c)}">${ts.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}${ex.length?`<optgroup label="Solo en Carrera VS">${ex.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</optgroup>`:''}<option value="__otro">Otro (escribirlo)…</option></select>`}
 function lastCombo(pid){for(const r of allRaces){const x=(r.results||[]).find(x=>x.p===pid);if(x&&(x.ch||x.v))return{ch:x.ch||'',v:x.v||'',w:x.w||'',g:x.g||''}}return{ch:'',v:'',w:'',g:''}}
 const KIND={torneo:'Torneo',warm:'Calentamiento',libre:'Partida libre'};
 
 // --- Asistente por pasos ---
-function newWz(){return{step:0,kind:'',comp:'',fmt:'cup',cup:'',tracks:[],free:[],custom:false,cc:'150cc',date:today(),players:myId&&players[myId]?[myId]:[]}}
+function newWz(){return{step:0,game:GM(),kind:'',comp:'',fmt:'cup',cup:'',tracks:[],free:[],custom:false,cc:'150cc',date:today(),players:myId&&players[myId]?[myId]:[]}}
 function wzSteps(){return wz.kind==='torneo'?['kind','comp','fmt','det','ply']:['kind','fmt','det','ply']}
 function wzSum(k){const c=compById(wz.comp);
   if(k==='kind')return KIND[wz.kind];if(k==='comp')return c?tipo(c)+': '+c.name:'';
-  if(k==='fmt')return (wz.cup||'Copa sin nombre')+' · '+wz.tracks.filter(Boolean).join(', ');
+  if(k==='fmt')return GAMES[WG()].c+' · '+(wz.cup||'Copa sin nombre')+' · '+wz.tracks.filter(Boolean).join(', ');
   if(k==='det')return fmtDate(wz.date)+' · '+wz.cc;return ''}
 function vWizard(){if(!wz)wz=newWz();const S=wzSteps(),cur=S[wz.step];
   let h=`<h2>Nueva partida</h2><p class="pv" style="white-space:normal">Prepáralo aquí y luego cada uno apunta lo suyo desde su móvil.</p><div class="wz">`;
-  S.forEach((k,i)=>{const title=['¿Qué vais a jugar?','¿Qué torneo?','¿Qué copa?','Fecha y cilindrada','¿Quién juega?'][['kind','comp','fmt','det','ply'].indexOf(k)];
+  S.forEach((k,i)=>{const title=['¿Qué vais a jugar?','¿Qué torneo?','¿Qué juego y copa?','Fecha y cilindrada','¿Quién juega?'][['kind','comp','fmt','det','ply'].indexOf(k)];
     if(i<wz.step){h+=`<button class="wzs done" data-wstep="${i}"><span class="n">✓</span><span class="mid"><b>${title}</b><span>${esc(wzSum(k))}</span></span><span class="pv">Cambiar</span></button>`;return}
     if(i>wz.step){h+=`<div class="wzs todo"><span class="n">${i+1}</span><b>${title}</b></div>`;return}
     h+=`<div class="wzs cur"><div class="row" style="gap:10px"><span class="n">${i+1}</span><b>${title}</b></div><div class="wzb">${wzBody(k)}</div></div>`});
   return h+'</div>'}
-function wzBody(k){const cups=GAMES[GM()].cups||[];
+function wzBody(k){const cups=GAMES[WG()].cups||[];
   if(k==='kind')return `<div class="opts">${[['torneo','🏆 Torneo','Cuenta para una liga o copa'],['warm','🔥 Calentamiento','Se apunta, pero no da puntos en nada'],['libre','🏁 Partida libre','Cuenta para la general, sin torneo']].map(([v,t,d])=>`<button class="opt${wz.kind===v?' on':''}" data-wkind="${v}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
   if(k==='comp'){const live=comps.filter(c=>compState(c).live);
     return `${live.length?`<div class="opts">${live.map(c=>`<button class="opt${wz.comp===c.id?' on':''}" data-wcomp="${esc(c.id)}"><b>${esc(c.name)} <span class="tag">${tipo(c)}</span></b><span>${c.type==='copa'?(c.n>0?units(compRaces(c))+'/'+c.n+' GP jugados':units(compRaces(c))+' GP jugados'):'Cuenta todo lo que juguéis hasta el '+fmtDate(c.end)}</span></button>`).join('')}</div>`:'<p class="pv" style="white-space:normal">No hay ningún torneo en juego.</p>'}
     <button class="btn alt sm" id="wNewComp" style="margin-top:8px">＋ Crear torneo nuevo${isStaff()?'':' (pide PIN)'}</button>`}
-  if(k==='fmt'){let h='';if(!cups.length&&!wz.custom){wz.custom=true;wz.tracks=['','','','']}
+  if(k==='fmt'){let h=`<div class="chips" style="margin-bottom:10px">${Object.entries(GAMES).map(([g,G])=>`<button class="chip" data-wgame="${g}" aria-pressed="${g===WG()}">${esc(G.c)}</button>`).join('')}</div>`;if(!cups.length&&!wz.custom){wz.custom=true;wz.tracks=['','','','']}
     if(wz.fmt==='cup'){const cup=cups.find(([c])=>c===wz.cup);
       h+=cups.length?`<div class="row"><select id="wCup" style="flex:1;width:auto"><option value="">Elige la copa</option>${cups.map(([c])=>`<option ${c===wz.cup?'selected':''}>${esc(c)}</option>`).join('')}<option value="__mano" ${wz.custom?'selected':''}>Otra (escribir sus circuitos)</option></select><button class="btn alt sm" id="wRnd">🎲</button></div>`:'';
       if(cup&&!wz.custom)h+=`<ol class="cupl">${cup[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`;
       else if(wz.custom||!cups.length)h+=`<label class="f" style="margin-top:8px">Nombre de la copa<input type="text" id="wCupN" value="${esc(wz.cup)}" placeholder="Ej.: Copa de los viernes"></label><div class="grid2">${[0,1,2,3].map(k2=>`<label class="f">Carrera ${k2+1}${trkPickW(wz.tracks[k2]||'',k2)}</label>`).join('')}</div>`}
     const ok=wz.custom||wz.tracks.length===4;
     return h+(ok?`<button class="btn" data-wnext style="width:100%;margin-top:12px">Siguiente</button>`:'')}
-  if(k==='det')return `<div class="grid2"><label class="f">Fecha<input type="date" id="wDate" value="${esc(wz.date)}"></label><label class="f">Cilindrada<select id="wCc">${['50cc','100cc','150cc','200cc','Espejo','Otra'].map(c=>`<option ${c===wz.cc?'selected':''}>${c}</option>`).join('')}</select></label></div><button class="btn" data-wnext style="width:100%;margin-top:12px">Siguiente</button>`;
+  if(k==='det')return `<div class="grid2"><label class="f">Fecha<input type="date" id="wDate" value="${esc(wz.date)}"></label><label class="f">Cilindrada<select id="wCc">${(GAMES[WG()].cc||['50cc','100cc','150cc','200cc','Espejo','Otra']).map(c=>`<option ${c===wz.cc?'selected':''}>${c}</option>`).join('')}</select></label></div><button class="btn" data-wnext style="width:100%;margin-top:12px">Siguiente</button>`;
   if(k==='ply'){const ps=Object.values(players).sort((a,b)=>a.name.localeCompare(b.name,'es'));
     return `<p class="pv" style="white-space:normal">Marca quién juega. Los demás también pueden unirse desde su móvil.</p><div class="chips">${ps.map(p=>`<button class="chip pl" data-wply="${esc(p.id)}" aria-pressed="${wz.players.includes(p.id)}">${av(p.id)} ${esc(pname(p.id))}</button>`).join('')}</div>
     ${!ps.length?`<div class="note">Aún no hay pilotos. <button class="btn alt sm" data-v="pilotos">Crear perfiles</button></div>`:''}
     <button class="btn" id="wGo" style="width:100%;margin-top:14px" ${wz.players.length?'':'disabled'}>¡Empezar la partida!</button>`}
   return ''}
-async function wzStart(){const fmt=wz.fmt,data={by:myId||'',at:Date.now(),kind:wz.kind,comp:wz.kind==='torneo'&&compById(wz.comp)?.type==='copa'?wz.comp:'',fmt,cup:fmt==='cup'?wz.cup.trim().slice(0,40):'',tracks:wz.tracks.map(t=>String(t||'').trim().slice(0,60)),cc:wz.cc,date:wz.date||today(),game:GM(),players:wz.players.slice(0,24),state:'open'};
+async function wzStart(){const fmt=wz.fmt,data={by:myId||'',at:Date.now(),kind:wz.kind,comp:wz.kind==='torneo'&&compById(wz.comp)?.type==='copa'?wz.comp:'',fmt,cup:fmt==='cup'?wz.cup.trim().slice(0,40):'',tracks:wz.tracks.map(t=>String(t||'').trim().slice(0,60)),cc:wz.cc,date:wz.date||today(),game:WG(),players:wz.players.slice(0,24),state:'open'};
   const sid='l'+uid();const ops=[['live/'+sid,data],...wz.players.map(p=>['live/'+sid+'/e/'+p,{ps:[],...lastCombo(p),at:Date.now()}])];
   try{$('#wGo').disabled=true;await db.batch(ops);wz=null;toast('¡Partida en marcha! Cada uno puede apuntar lo suyo')}catch(e){$('#wGo').disabled=false;writeFail(e)}}
 
@@ -600,11 +608,11 @@ function lProblems(L){const t=lTable(L),n=L.tracks.length,out=[];
 const lCan=(L,p)=>L.state==='open'?(p===myId||L.by===myId||isStaff()):isStaff();
 function lEditor(L,p){const e=liveE[p]||{},P=GAMES[L.game]?.pts||GAMES.mk8.pts,parts=lParts(L.game);
   return `<div class="gpr" style="grid-template-columns:repeat(${Math.min(4,L.tracks.length)},minmax(0,1fr))">${L.tracks.map((t,k)=>`<label class="f" title="${esc(t)}">C${k+1}<select data-lpos="${esc(p)}" data-k="${k}"><option value="">–</option>${P.map((_,i)=>`<option value="${i+1}" ${+(e.ps||[])[k]===i+1?'selected':''}>${i+1}º</option>`).join('')}</select></label>`).join('')}</div>
-  <div class="grid2" style="margin-top:8px">${['ch','v','w','g'].map(kd=>`<label class="f">${PARTN[kd]}${lPick(kd,e[kd],`data-lpart="${esc(p)}" data-kd="${kd}"`,parts?.[kd])}</label>`).join('')}</div>`}
+  <div class="grid2" style="margin-top:8px">${lKinds(L.game).map(kd=>`<label class="f">${PARTN[kd]}${lPick(kd,e[kd],`data-lpart="${esc(p)}" data-kd="${kd}"`,parts?.[kd])}</label>`).join('')}</div>`}
 function vLive(){const L=curLive();if(!L)return vWizard();
   const t=lTable(L),pr=lProblems(L),fin=L.state==='final',host=L.by===myId,c=compById(L.comp),me=myPlayer(),inIt=me&&L.players.includes(me.id);
   let h=`<div class="row" style="justify-content:space-between;align-items:center"><h2>${fin?'Resultado final':'Partida en directo'}</h2><span class="tag ${fin?'':'live'}">${fin?'Revisión':'● En directo'}</span></div>
-  <div class="note"><b>${esc(KIND[L.kind]||'')}${c?' · '+esc(c.name):''}</b> · ${fmtDate(L.date)} · ${esc(L.cc)}${L.by&&players[L.by]?' · la monta '+esc(pname(L.by)):''}<div style="margin-top:4px">${L.fmt==='cup'?`<b>${esc(L.cup||'Copa')}</b>: `:''}${L.tracks.map((x,k)=>`${k+1}. ${esc(x||'?')}`).join(' · ')}</div></div>`;
+  <div class="note"><b>${esc(KIND[L.kind]||'')}${c?' · '+esc(c.name):''}</b>${GAMES[L.game]?' · '+esc(GAMES[L.game].c):''} · ${fmtDate(L.date)} · ${esc(L.cc)}${L.by&&players[L.by]?' · la monta '+esc(pname(L.by)):''}<div style="margin-top:4px">${L.fmt==='cup'?`<b>${esc(L.cup||'Copa')}</b>: `:''}${L.tracks.map((x,k)=>`${k+1}. ${esc(x||'?')}`).join(' · ')}</div></div>`;
   if(!fin){
     if(me&&!inIt)h+=`<div class="note row" style="justify-content:space-between"><span style="flex:1">¿Juegas tú también?</span><button class="btn sm" id="lJoin">Me uno</button></div>`;
     if(!me)h+=`<div class="note row" style="justify-content:space-between"><span style="flex:1">Para apuntar lo tuyo, primero di quién eres.</span><button class="btn sm" data-v="pilotos">Entrar</button></div>`;
@@ -632,11 +640,12 @@ function liveListen(){const L=curLive(),sid=L?.id||'';if(sid===liveSid)return;li
   if(sid)liveSub=db.collection('live/'+sid+'/e').onSnapshot(s=>{liveE={};for(const d of s.docs)liveE[d.id]=d.data();safeRender()},()=>{})}
 
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const L=curLive();
+  if(t.dataset.wgame){if(wz.game!==t.dataset.wgame){wz.game=t.dataset.wgame;wz.cup='';wz.tracks=[];wz.free=[];wz.custom=false;if(!(GAMES[wz.game].cc||['200cc']).includes(wz.cc))wz.cc='150cc'}render();return}
   if(t.dataset.wkind){wz.kind=t.dataset.wkind;if(wz.kind!=='torneo')wz.comp='';wz.step=1;render();return}
   if(t.dataset.wcomp){wz.comp=t.dataset.wcomp;wz.step=2;render();return}
   if(t.id==='wNewComp'){isStaff()?compForm():askPin();return}
   if(t.dataset.wstep){wz.step=+t.dataset.wstep;render();return}
-  if(t.id==='wRnd'){const cs=GAMES[GM()].cups;const c=cs[Math.floor(Math.random()*cs.length)];wz.cup=c[0];wz.tracks=c[1].slice();wz.custom=false;render();toast('🎲 Toca la '+c[0]);return}
+  if(t.id==='wRnd'){const cs=GAMES[WG()].cups;const c=cs[Math.floor(Math.random()*cs.length)];wz.cup=c[0];wz.tracks=c[1].slice();wz.custom=false;render();toast('🎲 Toca la '+c[0]);return}
   if(t.hasAttribute('data-wnext')){wz.tracks=wz.tracks.map(x=>String(x).trim());if(wz.step===wzSteps().indexOf('fmt')&&(wz.tracks.length!==4||wz.tracks.some(x=>!x)))return toast('Faltan circuitos de la copa');wz.step++;render();return}
   if(t.dataset.wply){const id=t.dataset.wply,i=wz.players.indexOf(id);i<0?wz.players.push(id):wz.players.splice(i,1);render();return}
   if(t.id==='wGo'){wzStart();return}
@@ -649,7 +658,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.id==='lCancel'){if(armed!=='lc'){armed='lc';render();return}armed=null;try{await db.ops([...L.players.map(p=>['delete','live/'+L.id+'/e/'+p]),['delete','live/'+L.id]]);toast('Partida cancelada')}catch(er){writeFail(er)}return}
 });
 document.addEventListener('change',e=>{const t=e.target,L=curLive();
-  if(t.id==='wCup'){const c=(GAMES[GM()].cups||[]).find(([c])=>c===t.value);wz.custom=t.value==='__mano';wz.free=[];if(c){wz.cup=c[0];wz.tracks=c[1].slice()}else{wz.cup='';wz.tracks=wz.custom?['','','','']:[]}render();return}
+  if(t.id==='wCup'){const c=(GAMES[WG()].cups||[]).find(([c])=>c===t.value);wz.custom=t.value==='__mano';wz.free=[];if(c){wz.cup=c[0];wz.tracks=c[1].slice()}else{wz.cup='';wz.tracks=wz.custom?['','','','']:[]}render();return}
   if(t.dataset.wtrksel!==undefined){const k=+t.dataset.wtrksel;if(t.value==='__otro'){(wz.free??=[]).push(k);wz.tracks[k]='';render();$(`[data-wtrk="${k}"]`)?.focus()}else wz.tracks[k]=t.value;render();return}
   if(t.id==='wDate'){wz.date=t.value;return}if(t.id==='wCc'){wz.cc=t.value;return}
   if(!L)return;
